@@ -329,6 +329,7 @@ export const PoskoRTRWMapDirectory: React.FC<PoskoRTRWMapDirectoryProps> = ({
   const [selectedStatus, setSelectedStatus] = useState<"Semua" | PoskoStatus>("Semua");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedPosko, setSelectedPosko] = useState<PoskoRTRWItem>(INITIAL_POSKO_LIST[0]);
+  const [hoveredPoskoId, setHoveredPoskoId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState<boolean>(false);
 
@@ -721,40 +722,94 @@ export const PoskoRTRWMapDirectory: React.FC<PoskoRTRWMapDirectoryProps> = ({
                 strokeWidth="1.5"
               />
 
-              {/* Interactive Posko Pins */}
-              {filteredPosko.map((item) => {
+              {/* Interactive Posko Pins with Animated Pulse Rings */}
+              {filteredPosko.map((item, idx) => {
                 const { cx, cy, labelDx, labelDy, anchor, shortLabel } = projectToSvg(
                   item.latitude,
                   item.longitude,
                   item.id
                 );
                 const isSelected = selectedPosko.id === item.id;
+                const isHovered = hoveredPoskoId === item.id;
                 const st = getStatusStyle(item.status);
-                const displayCity = isSelected ? item.city : shortLabel || item.city;
+                const displayCity = isSelected || isHovered ? item.city : shortLabel || item.city;
+                const delayClass = `posko-pulse-delay-${idx % 4}`;
 
                 return (
                   <g
                     key={item.id}
                     transform={`translate(${cx}, ${cy})`}
                     onClick={() => setSelectedPosko(item)}
-                    className="cursor-pointer"
+                    onMouseEnter={() => setHoveredPoskoId(item.id)}
+                    onMouseLeave={() => setHoveredPoskoId(null)}
+                    className="cursor-pointer posko-marker-group"
                   >
-                    {isSelected && (
-                      <circle r="19" fill="#fbbf24" fillOpacity="0.22" stroke="#fbbf24" strokeWidth="1.5" />
+                    {/* Invisible enlarged hit target for effortless clicking */}
+                    <circle r="18" fill="transparent" />
+
+                    {/* Pulse Rings */}
+                    {isSelected ? (
+                      <>
+                        <circle
+                          r="11"
+                          fill="#fbbf24"
+                          fillOpacity="0.28"
+                          stroke="#fbbf24"
+                          strokeWidth="1.5"
+                          className="posko-marker-ring-selected"
+                        />
+                        <circle
+                          r="11"
+                          fill="none"
+                          stroke="#fde68a"
+                          strokeWidth="1.2"
+                          className="posko-marker-ring-delayed"
+                        />
+                        <circle
+                          r="16"
+                          fill="#fbbf24"
+                          fillOpacity="0.18"
+                          stroke="#fbbf24"
+                          strokeOpacity="0.7"
+                          strokeWidth="1.2"
+                        />
+                      </>
+                    ) : (
+                      <circle
+                        r="8.5"
+                        fill={st.pinFill}
+                        fillOpacity="0.28"
+                        stroke={st.pinRing}
+                        strokeWidth="1.2"
+                        className={`posko-marker-ring ${delayClass}`}
+                      />
                     )}
+
+                    {/* Core Pin */}
                     <circle
-                      r={isSelected ? 9.5 : 7}
+                      r={isSelected ? 9.5 : isHovered ? 8.5 : 7}
                       fill={isSelected ? "#fbbf24" : st.pinFill}
-                      stroke="#020617"
+                      stroke={isHovered && !isSelected ? "#ffffff" : "#020617"}
                       strokeWidth="2"
+                      className="posko-marker-core"
                     />
+
+                    {/* Inner highlight dot */}
+                    <circle
+                      r={isSelected ? 3 : 2}
+                      fill={isSelected ? "#020617" : "#ffffff"}
+                      fillOpacity={isSelected ? 0.55 : 0.75}
+                      className="pointer-events-none"
+                    />
+
                     <text
                       x={labelDx}
                       y={isSelected ? (labelDy > 0 ? labelDy + 3 : labelDy - 3) : labelDy}
                       textAnchor={anchor}
-                      fill={isSelected ? "#fde68a" : "#e2e8f0"}
-                      fontSize={isSelected ? "12" : "10"}
-                      fontWeight={isSelected ? "700" : "600"}
+                      fill={isSelected ? "#fde68a" : isHovered ? "#ffffff" : "#e2e8f0"}
+                      fontSize={isSelected || isHovered ? "12" : "10"}
+                      fontWeight={isSelected || isHovered ? "700" : "600"}
+                      className="pointer-events-none"
                     >
                       {displayCity}
                     </text>
@@ -762,6 +817,25 @@ export const PoskoRTRWMapDirectory: React.FC<PoskoRTRWMapDirectoryProps> = ({
                 );
               })}
             </svg>
+
+            {/* Subtle Hover Info Bar at Bottom-Left of Map */}
+            {hoveredPoskoId && (() => {
+              const hovered = filteredPosko.find((p) => p.id === hoveredPoskoId);
+              if (!hovered) return null;
+              return (
+                <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-sm rounded-xl bg-slate-950/90 border border-amber-400/40 px-3 py-2 text-[11px] text-slate-100 shadow-lg backdrop-blur-xs pointer-events-none flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-bold text-amber-300 truncate">
+                      {hovered.poskoName} ({hovered.rtRwLabel})
+                    </div>
+                    <div className="text-slate-300 truncate">
+                      {hovered.city} · {hovered.familiesCount} KK · Skor IBT {hovered.ibtScore}/100
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-bold text-emerald-300">Klik Detail</span>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Map Legend */}

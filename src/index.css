@@ -248,3 +248,89 @@ html.haram-night .recharts-cartesian-grid line {
   stroke: rgba(148, 163, 184, 0.16);
 }
 
+/* ============================================================================
+   POSKO RT/RW MAP MARKER PULSE ANIMATIONS
+   ============================================================================ */
+
+@keyframes posko-pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.8;
+  }
+  75% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+
+@keyframes posko-pulse-selected {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.92;
+  }
+  80% {
+    transform: scale(2.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.9);
+    opacity: 0;
+  }
+}
+
+.posko-marker-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: posko-pulse-ring 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.posko-marker-ring-selected {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: posko-pulse-selected 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.posko-marker-ring-delayed {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: posko-pulse-selected 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite 0.75s;
+  pointer-events: none;
+}
+
+.posko-pulse-delay-0 {
+  animation-delay: 0s;
+}
+
+.posko-pulse-delay-1 {
+  animation-delay: 0.6s;
+}
+
+.posko-pulse-delay-2 {
+  animation-delay: 1.2s;
+}
+
+.posko-pulse-delay-3 {
+  animation-delay: 1.8s;
+}
+
+.posko-marker-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.posko-marker-group:hover .posko-marker-core {
+  transform: scale(1.28);
+}
+
+.posko-marker-group:hover .posko-marker-ring {
+  animation-duration: 1.2s;
+}
+
+
