@@ -13,26 +13,48 @@ import {
   Clock,
   HeartHandshake,
   GraduationCap,
+  MoonStar,
+  Sun,
 } from "lucide-react";
 import { ActiveTab } from "../types";
 import { useEmpowerment } from "../context/EmpowermentContext";
+import { useTheme } from "../context/ThemeContext";
 
 interface HeaderProps {
   activeTab: ActiveTab;
   setActiveTab: (tab: ActiveTab) => void;
-  onOpenHotlineModal: () => void;
-  onOpenApplyModal: () => void;
+  onOpenHotline?: () => void;
+  onOpenHotlineModal?: () => void;
+  onOpenApplyModal?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   setActiveTab,
+  onOpenHotline,
   onOpenHotlineModal,
   onOpenApplyModal,
 }) => {
   const { userProfile, currentTier, setIsProfileModalOpen } = useEmpowerment();
+  const { isHaramNight, toggleHaramNight } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState("");
+
+  const handleOpenHotline = () => {
+    if (onOpenHotlineModal) {
+      onOpenHotlineModal();
+    } else if (onOpenHotline) {
+      onOpenHotline();
+    }
+  };
+
+  const handleOpenApply = () => {
+    if (onOpenApplyModal) {
+      onOpenApplyModal();
+    } else {
+      setActiveTab("syariah-finance");
+    }
+  };
 
   useEffect(() => {
     const updateTime = () => {
@@ -96,14 +118,36 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-emerald-950/95 backdrop-blur-md border-b border-emerald-800/60 text-white shadow-lg">
+    <header
+      className={`sticky top-0 z-40 backdrop-blur-md text-white transition-all duration-300 ${
+        isHaramNight
+          ? "bg-[#070b14]/95 border-b border-amber-500/35 shadow-[0_8px_32px_rgba(0,0,0,0.7)] haram-header-glow"
+          : "bg-emerald-950/95 border-b border-emerald-800/60 shadow-lg"
+      }`}
+    >
       {/* Top micro-bar */}
-      <div className="bg-emerald-900/90 px-4 py-1.5 text-xs text-emerald-200/90 border-b border-emerald-800/40">
+      <div
+        className={`px-4 py-1.5 text-xs transition-colors duration-300 ${
+          isHaramNight
+            ? "bg-[#04070e]/95 text-amber-100/85 border-b border-amber-500/20"
+            : "bg-emerald-900/90 text-emerald-200/90 border-b border-emerald-800/40"
+        }`}
+      >
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              Jaringan Solusi Umat Berdaya
+            <span
+              className={`inline-flex items-center gap-1.5 font-medium ${
+                isHaramNight ? "text-amber-300" : "text-emerald-300"
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full animate-pulse ${
+                  isHaramNight ? "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" : "bg-emerald-400"
+                }`}
+              ></span>
+              {isHaramNight
+                ? "Nuansa Malam Masjidil Haram • Jaringan Umat Berdaya"
+                : "Jaringan Solusi Umat Berdaya"}
             </span>
             <span className="hidden sm:inline text-emerald-400/60">•</span>
             <span className="hidden sm:inline text-emerald-200">
@@ -115,18 +159,55 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-3 ml-auto text-xs">
-            <div className="hidden lg:flex items-center gap-1.5 text-amber-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-700/50">
+          <div className="flex items-center gap-2 sm:gap-3 ml-auto text-xs">
+            <div
+              className={`hidden lg:flex items-center gap-1.5 px-2 py-0.5 rounded border ${
+                isHaramNight
+                  ? "text-amber-300 bg-[#0b101d] border-amber-500/35"
+                  : "text-amber-300 bg-emerald-950/80 border-emerald-700/50"
+              }`}
+            >
               <Clock className="w-3.5 h-3.5" />
               <span>{currentTime} WIB</span>
               <span className="text-emerald-400/70">| 29 Sya'ban 1447 H</span>
             </div>
+
+            {/* Masjidil Haram Night Mode Toggle (Labeled) */}
             <button
-              onClick={onOpenHotlineModal}
+              type="button"
+              onClick={toggleHaramNight}
+              aria-pressed={isHaramNight}
+              title={
+                isHaramNight
+                  ? "Matikan Mode Malam Masjidil Haram (Kembali ke Mode Terang)"
+                  : "Aktifkan Mode Gelap Nuansa Malam Masjidil Haram"
+              }
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded border font-semibold transition-all cursor-pointer ${
+                isHaramNight
+                  ? "bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border-amber-400/50 shadow-[0_0_12px_rgba(251,191,36,0.2)]"
+                  : "bg-emerald-950/80 hover:bg-emerald-900 text-amber-200 border-emerald-600/60"
+              }`}
+            >
+              {isHaramNight ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Mode Siang</span>
+                </>
+              ) : (
+                <>
+                  <MoonStar className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Malam Masjidil Haram</span>
+                </>
+              )}
+            </button>
+
+            <button
+              onClick={handleOpenHotline}
               className="inline-flex items-center gap-1 text-rose-300 hover:text-rose-100 bg-rose-950/60 hover:bg-rose-900/70 px-2.5 py-0.5 rounded border border-rose-700/50 transition-colors font-medium cursor-pointer"
             >
               <PhoneCall className="w-3 h-3 text-rose-400" />
-              <span>Hotline Krisis PHK 24/7</span>
+              <span className="hidden sm:inline">Hotline Krisis PHK 24/7</span>
+              <span className="sm:hidden">Hotline</span>
             </button>
           </div>
         </div>
@@ -140,21 +221,40 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => setActiveTab("dashboard")}
             className="flex items-center gap-3 cursor-pointer group"
           >
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 p-0.5 shadow-md flex items-center justify-center border border-emerald-400/40 group-hover:scale-105 transition-transform">
-              <div className="w-full h-full bg-emerald-950 rounded-[10px] flex items-center justify-center">
-                <ShieldCheck className="w-6 h-6 text-emerald-400" />
+            <div
+              className={`w-11 h-11 rounded-xl p-0.5 shadow-md flex items-center justify-center border group-hover:scale-105 transition-transform ${
+                isHaramNight
+                  ? "bg-gradient-to-br from-amber-400 via-amber-600 to-emerald-700 border-amber-400/60 shadow-[0_0_16px_rgba(251,191,36,0.22)]"
+                  : "bg-gradient-to-br from-emerald-500 to-teal-700 border-emerald-400/40"
+              }`}
+            >
+              <div
+                className={`w-full h-full rounded-[10px] flex items-center justify-center ${
+                  isHaramNight ? "bg-[#060912]" : "bg-emerald-950"
+                }`}
+              >
+                <ShieldCheck
+                  className={`w-6 h-6 ${isHaramNight ? "text-amber-300" : "text-emerald-400"}`}
+                />
               </div>
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-lg sm:text-xl font-bold tracking-tight text-white font-serif">
-                  IslamiCity <span className="text-emerald-400">Global</span>
+                  IslamiCity{" "}
+                  <span className={isHaramNight ? "text-amber-300" : "text-emerald-400"}>
+                    Global
+                  </span>
                 </span>
                 <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded">
                   TV & Umat
                 </span>
               </div>
-              <p className="text-[11px] text-emerald-300/80 -mt-0.5 font-sans">
+              <p
+                className={`text-[11px] -mt-0.5 font-sans ${
+                  isHaramNight ? "text-amber-200/75" : "text-emerald-300/80"
+                }`}
+              >
                 Berdakwah • Bersyariah • Berjamaah • Bermuamalah Hijau
               </p>
             </div>
@@ -171,13 +271,21 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => setActiveTab(item.id)}
                   className={`relative flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
                     isActive
-                      ? "bg-emerald-800 text-white shadow-inner border border-emerald-600/60"
+                      ? isHaramNight
+                        ? "bg-amber-500/15 text-amber-200 shadow-inner border border-amber-400/45"
+                        : "bg-emerald-800 text-white shadow-inner border border-emerald-600/60"
+                      : isHaramNight
+                      ? "text-slate-200/90 hover:bg-amber-500/10 hover:text-amber-200"
                       : "text-emerald-100/90 hover:bg-emerald-900/60 hover:text-white"
                   }`}
                 >
                   <Icon
                     className={`w-4 h-4 ${
-                      isActive ? "text-amber-300" : "text-emerald-400"
+                      isActive
+                        ? "text-amber-300"
+                        : isHaramNight
+                        ? "text-amber-400/75"
+                        : "text-emerald-400"
                     }`}
                   />
                   <span>{item.label}</span>
@@ -189,7 +297,11 @@ export const Header: React.FC<HeaderProps> = ({
                     <span
                       className={`text-[9px] px-1.5 py-0.2 rounded font-normal ${
                         isActive
-                          ? "bg-emerald-950/60 text-emerald-200"
+                          ? isHaramNight
+                            ? "bg-amber-400/20 text-amber-200"
+                            : "bg-emerald-950/60 text-emerald-200"
+                          : isHaramNight
+                          ? "bg-slate-800/80 text-slate-300"
                           : "bg-emerald-900/50 text-emerald-300/70"
                       }`}
                     >
@@ -201,12 +313,43 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          {/* Right Action CTA & Profile Button */}
-          <div className="hidden sm:flex items-center gap-2.5">
+          {/* Right Action CTA, Night Mode Icon Toggle & Profile Button */}
+          <div className="hidden sm:flex items-center gap-2">
+            {/* Compact Night Mode Toggle Icon */}
+            <button
+              type="button"
+              onClick={toggleHaramNight}
+              aria-label={
+                isHaramNight
+                  ? "Kembali ke Mode Terang"
+                  : "Aktifkan Mode Gelap Masjidil Haram"
+              }
+              title={
+                isHaramNight
+                  ? "Mode Malam Masjidil Haram Aktif — Klik untuk Mode Terang"
+                  : "Aktifkan Mode Malam Masjidil Haram"
+              }
+              className={`p-2 rounded-xl border transition-all cursor-pointer ${
+                isHaramNight
+                  ? "bg-amber-400/15 hover:bg-amber-400/25 border-amber-400/50 text-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.22)]"
+                  : "bg-emerald-900/80 hover:bg-emerald-800 border-emerald-700/80 text-amber-300"
+              }`}
+            >
+              {isHaramNight ? (
+                <Sun className="w-4 h-4 text-amber-300" />
+              ) : (
+                <MoonStar className="w-4 h-4 text-amber-300" />
+              )}
+            </button>
+
             {/* User Profile & Level Badge */}
             <button
               onClick={() => setIsProfileModalOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-900/80 hover:bg-emerald-800 border border-emerald-700/80 hover:border-amber-400/60 transition-all cursor-pointer group shadow-sm"
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all cursor-pointer group shadow-sm ${
+                isHaramNight
+                  ? "bg-[#0c1220] hover:bg-[#131b2e] border-amber-500/35 hover:border-amber-400/70"
+                  : "bg-emerald-900/80 hover:bg-emerald-800 border-emerald-700/80 hover:border-amber-400/60"
+              }`}
               title="Buka Profil & Level Pemberdayaan"
             >
               <div className="relative">
@@ -238,7 +381,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             <button
-              onClick={onOpenApplyModal}
+              onClick={handleOpenApply}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-950 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 rounded-lg shadow-md hover:shadow-lg transition-all cursor-pointer transform active:scale-95"
             >
               <HeartHandshake className="w-4 h-4 text-emerald-950" />
@@ -246,8 +389,20 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </div>
 
-          {/* Mobile menu toggle button */}
-          <div className="lg:hidden flex items-center">
+          {/* Mobile controls: Night toggle + menu button */}
+          <div className="lg:hidden flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleHaramNight}
+              aria-label="Toggle Mode Malam Masjidil Haram"
+              className={`sm:hidden p-2 rounded-lg border transition-colors ${
+                isHaramNight
+                  ? "bg-amber-400/15 border-amber-400/50 text-amber-300"
+                  : "bg-emerald-900/80 border-emerald-700 text-amber-300"
+              }`}
+            >
+              {isHaramNight ? <Sun className="w-5 h-5" /> : <MoonStar className="w-5 h-5" />}
+            </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 rounded-md text-emerald-200 hover:text-white hover:bg-emerald-900 focus:outline-none"
@@ -265,7 +420,13 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Mobile dropdown menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-emerald-950 border-b border-emerald-800 px-4 pt-2 pb-5 space-y-1.5 shadow-2xl">
+        <div
+          className={`lg:hidden border-b px-4 pt-2 pb-5 space-y-1.5 shadow-2xl ${
+            isHaramNight
+              ? "bg-[#070b14] border-amber-500/30"
+              : "bg-emerald-950 border-emerald-800"
+          }`}
+        >
           <div className="grid grid-cols-1 gap-1">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -301,6 +462,28 @@ export const Header: React.FC<HeaderProps> = ({
 
           <div className="pt-3 border-t border-emerald-800/80 flex flex-col gap-2">
             <button
+              type="button"
+              onClick={toggleHaramNight}
+              className={`w-full py-2.5 px-3 rounded-xl border flex items-center justify-between text-xs font-bold cursor-pointer ${
+                isHaramNight
+                  ? "bg-amber-400/15 border-amber-400/50 text-amber-200"
+                  : "bg-emerald-900/90 border-emerald-700 text-amber-200"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                {isHaramNight ? (
+                  <Sun className="w-4 h-4 text-amber-300" />
+                ) : (
+                  <MoonStar className="w-4 h-4 text-amber-300" />
+                )}
+                <span>Mode Malam Masjidil Haram</span>
+              </span>
+              <span className="text-[11px] font-semibold">
+                {isHaramNight ? "Aktif (Ganti Terang)" : "Nonaktif (Aktifkan)"}
+              </span>
+            </button>
+
+            <button
               onClick={() => {
                 setIsProfileModalOpen(true);
                 setMobileMenuOpen(false);
@@ -330,7 +513,7 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               onClick={() => {
-                onOpenApplyModal();
+                handleOpenApply();
                 setMobileMenuOpen(false);
               }}
               className="w-full py-2.5 text-center text-xs font-semibold text-emerald-950 bg-amber-400 hover:bg-amber-300 rounded-lg"
@@ -339,7 +522,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
             <button
               onClick={() => {
-                onOpenHotlineModal();
+                handleOpenHotline();
                 setMobileMenuOpen(false);
               }}
               className="w-full py-2 text-center text-xs font-medium text-rose-300 bg-rose-950/80 hover:bg-rose-900 border border-rose-800 rounded-lg flex items-center justify-center gap-1.5"

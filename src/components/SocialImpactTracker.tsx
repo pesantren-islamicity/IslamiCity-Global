@@ -364,13 +364,20 @@ export const SocialImpactTracker: React.FC<SocialImpactTrackerProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 self-start sm:self-auto">
+            <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+              <a
+                href="#personal-impact-ledger"
+                className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Award className="w-3.5 h-3.5" />
+                <span>Buku Besar & Lencana Saya</span>
+              </a>
               <button
                 onClick={() => setIsExportModalOpen(true)}
                 className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Unduh Laporan Saya (PDF/CSV)</span>
+                <span>Unduh Laporan (PDF/CSV)</span>
               </button>
               <button
                 onClick={() => setIsUserLoggedIn(false)}

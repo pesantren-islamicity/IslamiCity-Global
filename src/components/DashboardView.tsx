@@ -17,6 +17,7 @@ import {
   Calculator,
   Compass,
   Zap,
+  Radio,
 } from "lucide-react";
 import { ActiveTab, QardhulHasanApplication, CrowdfundProject } from "../types";
 import { ZakatInfaqAnalyticsDashboard } from "./ZakatInfaqAnalyticsDashboard";
@@ -30,9 +31,13 @@ import { ImpactStoryGenerator } from "./ImpactStoryGenerator";
 import { GerbangWakafProduktif } from "./GerbangWakafProduktif";
 import { CrowdfundProjectsSection } from "./CrowdfundProjectsSection";
 import { QRISZakatInfaqSection } from "./QRISZakatInfaqSection";
+import { GlobalImpactWall } from "./GlobalImpactWall";
+import { DashboardReportExportModal } from "./DashboardReportExportModal";
+import { SDGImpactSection } from "./SDGImpactSection";
+import { PoskoRTRWMapDirectory } from "./PoskoRTRWMapDirectory";
 import { mockCrowdfundProjects } from "../data/mockData";
 import { useEmpowerment } from "../context/EmpowermentContext";
-import { Award, Star, Lock, Landmark, GraduationCap, QrCode } from "lucide-react";
+import { Award, Star, Lock, Landmark, GraduationCap, QrCode, FileText, Download, Globe2, MapPin } from "lucide-react";
 
 interface DashboardViewProps {
   setActiveTab: (tab: ActiveTab) => void;
@@ -58,6 +63,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // Quick severance calculator state
   const [severanceInput, setSeveranceInput] = useState<number>(30000000);
   const [monthlyExpense, setMonthlyExpense] = useState<number>(4500000);
+  const [isReportExportOpen, setIsReportExportOpen] = useState<boolean>(false);
 
   // 40/30/20/10 Rule calculation
   const emergencyFund = severanceInput * 0.4;
@@ -169,6 +175,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             <button
               onClick={() => {
+                const el = document.getElementById("posko-rtrw-section");
+                el?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-800/90 hover:bg-emerald-700 text-emerald-100 font-bold text-sm border border-emerald-400/50 shadow-md transition-all cursor-pointer"
+            >
+              <MapPin className="w-4 h-4 text-amber-300" />
+              <span>Posko RT/RW Berdaya</span>
+            </button>
+
+            <button
+              onClick={() => {
                 const el = document.getElementById("peta-sebaran-dampak");
                 el?.scrollIntoView({ behavior: "smooth" });
               }}
@@ -231,6 +248,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
 
             <button
+              onClick={() => {
+                const el = document.getElementById("global-impact-wall-section");
+                el?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-emerald-500 hover:from-amber-400 hover:to-emerald-400 text-slate-950 font-black text-sm shadow-lg hover:shadow-xl transition-all cursor-pointer"
+            >
+              <Radio className="w-4 h-4 text-slate-950 animate-pulse" />
+              <span>Global Impact Wall</span>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-950 text-amber-300 font-extrabold">
+                Live Ticker
+              </span>
+            </button>
+
+            <button
+              onClick={() => setIsReportExportOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-emerald-400/50 shadow-md transition-all cursor-pointer"
+            >
+              <FileText className="w-4 h-4 text-amber-300" />
+              <span>Ekspor Laporan PDF</span>
+            </button>
+
+            <button
               onClick={onOpenHotlineModal}
               className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 font-medium text-sm border border-rose-700/60 transition-colors cursor-pointer"
             >
@@ -238,8 +277,77 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <span>Hotline Krisis PHK</span>
             </button>
           </div>
+
+          {/* Compact SDGs Alignment Strip in Hero */}
+          <div className="pt-3 border-t border-emerald-800/60 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-200/90 mr-1">
+                <Globe2 className="w-4 h-4 text-amber-300" />
+                <span>Selaras SDGs PBB:</span>
+              </span>
+              {[
+                { num: "01", label: "Tanpa Kemiskinan", cls: "bg-[#E5243B] text-white" },
+                { num: "04", label: "Edukasi Umat", cls: "bg-[#C5192D] text-white" },
+                { num: "07", label: "Energi Bersih", cls: "bg-[#FCC30B] text-slate-950" },
+                { num: "08", label: "Pekerjaan Layak", cls: "bg-[#A21942] text-white" },
+                { num: "10", label: "Kurangi Kesenjangan", cls: "bg-[#DD1367] text-white" },
+                { num: "12", label: "Ekonomi Sirkular", cls: "bg-[#BF8B2E] text-white" },
+                { num: "13", label: "Aksi Iklim", cls: "bg-[#3F7E44] text-white" },
+                { num: "17", label: "Kemitraan Umat", cls: "bg-[#19486A] text-white" },
+              ].map((sdg) => (
+                <button
+                  key={sdg.num}
+                  type="button"
+                  title={`SDG ${sdg.num}: ${sdg.label}`}
+                  onClick={() => {
+                    const el = document.getElementById("sdgs-alignment-section");
+                    el?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-extrabold shadow-xs hover:scale-105 transition-transform cursor-pointer ${sdg.cls}`}
+                >
+                  SDG {sdg.num}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById("sdgs-alignment-section");
+                el?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="text-xs font-bold text-amber-300 hover:text-amber-200 underline inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Lihat 8 Indikator SDGs</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </section>
+
+      {/* Component: Global Impact Wall - Live Scrolling Ticker of Community Berdaya Milestones */}
+      <section id="global-impact-wall-section">
+        <GlobalImpactWall
+          onNavigateToProjects={() => {
+            const el = document.getElementById("crowdfund-projects-section");
+            el?.scrollIntoView({ behavior: "smooth" });
+          }}
+          onNavigateToGreenCoop={() => setActiveTab("green-coop")}
+          onNavigateToFinance={() => setActiveTab("syariah-finance")}
+          onNavigateToAcademy={() => setActiveTab("academy")}
+        />
+      </section>
+
+      {/* Component: SDGs & Maqashid Syariah Alignment Badges & Indicators */}
+      <SDGImpactSection
+        setActiveTab={setActiveTab}
+        qardhulHasanApplications={qardhulHasanApplications}
+        crowdfundProjects={
+          crowdfundProjects && crowdfundProjects.length > 0
+            ? crowdfundProjects
+            : mockCrowdfundProjects
+        }
+      />
 
       {/* Component: QRIS Zakat & Infaq Baitul Maal (Top Feature) */}
       <section>
@@ -401,6 +509,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
+      {/* Component: Peta Sebaran & Direktori Titik Posko RT/RW Berdaya Mandiri */}
+      <PoskoRTRWMapDirectory
+        onNavigateToAcademy={() => setActiveTab("academy")}
+        onOpenApplyModal={onOpenApplyModal}
+      />
+
       {/* Component: Sedekah Subuh Otomatis Baitul Maal */}
       <section id="sedekah-subuh-section">
         <SedekahSubuhSection />
@@ -455,75 +569,172 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         />
       </section>
 
-      {/* Live Impact Counters (Real-time Umat Metrics) */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm hover:border-emerald-500/50 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Dana Qardhul Hasan
-            </span>
-            <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700">
-              <Coins className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-slate-900">Rp 2,85 M+</div>
-            <p className="text-xs text-emerald-600 font-medium mt-0.5">
-              100% Bebas Riba Tersalurkan
+      {/* Live Impact Counters & Status Pengajuan Qardhul Hasan + Ekspor PDF */}
+      <section className="space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm">
+          <div className="space-y-1">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 font-serif">
+              Ringkasan Dampak Pemberdayaan Umat & Status Qardhul Hasan
+            </h2>
+            <p className="text-xs text-slate-600">
+              {qardhulHasanApplications.length} Pengajuan Tercatat ·{" "}
+              {qardhulHasanApplications.filter((a) => a.status === "Tersalurkan").length} Tersalurkan ·{" "}
+              {qardhulHasanApplications.filter((a) => a.status === "Disetujui").length} Disetujui ·{" "}
+              {
+                qardhulHasanApplications.filter(
+                  (a) => a.status === "Verifikasi Fiqih" || a.status === "Ditinjau"
+                ).length
+              }{" "}
+              Dalam Verifikasi
             </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab("syariah-finance")}
+              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors cursor-pointer"
+            >
+              Kelola Pengajuan
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsReportExportOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-600 hover:to-teal-600 text-white text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer"
+            >
+              <Download className="w-4 h-4 text-amber-300" />
+              <span>Ekspor Ringkasan ke PDF</span>
+            </button>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm hover:border-emerald-500/50 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Korban PHK Terbina
-            </span>
-            <div className="p-2 rounded-lg bg-teal-50 text-teal-700">
-              <Users className="w-4 h-4" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm hover:border-emerald-500/50 transition-colors">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Dana Qardhul Hasan
+              </span>
+              <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700">
+                <Coins className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-bold text-slate-900">Rp 2,85 M+</div>
+              <p className="text-xs text-emerald-600 font-medium mt-0.5">
+                100% Bebas Riba Tersalurkan
+              </p>
             </div>
           </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-slate-900">1.942 Jiwa</div>
-            <p className="text-xs text-teal-600 font-medium mt-0.5">
-              Tergabung di 88 Jamaah Usaha
-            </p>
+
+          <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm hover:border-emerald-500/50 transition-colors">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Korban PHK Terbina
+              </span>
+              <div className="p-2 rounded-lg bg-teal-50 text-teal-700">
+                <Users className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-bold text-slate-900">1.942 Jiwa</div>
+              <p className="text-xs text-teal-600 font-medium mt-0.5">
+                Tergabung di 88 Jamaah Usaha
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm hover:border-emerald-500/50 transition-colors">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Peluang Kerja Hijau & Halal
+              </span>
+              <div className="p-2 rounded-lg bg-lime-50 text-lime-700">
+                <Leaf className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-bold text-slate-900">430+ Proyek</div>
+              <p className="text-xs text-lime-700 font-medium mt-0.5">
+                Sirkular, Organik & Digital
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm hover:border-emerald-500/50 transition-colors">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Pemirsa TV Edukasi Umat
+              </span>
+              <div className="p-2 rounded-lg bg-amber-50 text-amber-700">
+                <Tv className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-bold text-slate-900">58.400+</div>
+              <p className="text-xs text-amber-600 font-medium mt-0.5">
+                global.islamicity.tv streaming
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm hover:border-emerald-500/50 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Peluang Kerja Hijau & Halal
-            </span>
-            <div className="p-2 rounded-lg bg-lime-50 text-lime-700">
-              <Leaf className="w-4 h-4" />
+        {/* Ringkasan Status Pengajuan Qardhul Hasan Terkini */}
+        {qardhulHasanApplications.length > 0 && (
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-900">
+                Status Pengajuan Qardhul Hasan Terbaru (0% Bunga)
+              </h3>
+              <button
+                type="button"
+                onClick={onOpenApplyModal}
+                className="text-xs font-bold text-emerald-700 hover:text-emerald-600 underline cursor-pointer"
+              >
+                + Ajukan Pembiayaan Baru
+              </button>
             </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-slate-900">430+ Proyek</div>
-            <p className="text-xs text-lime-700 font-medium mt-0.5">
-              Sirkular, Organik & Digital
-            </p>
-          </div>
-        </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm hover:border-emerald-500/50 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Pemirsa TV Edukasi Umat
-            </span>
-            <div className="p-2 rounded-lg bg-amber-50 text-amber-700">
-              <Tv className="w-4 h-4" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {qardhulHasanApplications.slice(0, 3).map((app) => {
+                const statusTone =
+                  app.status === "Tersalurkan"
+                    ? "text-emerald-700"
+                    : app.status === "Disetujui"
+                    ? "text-teal-700"
+                    : app.status === "Verifikasi Fiqih"
+                    ? "text-amber-700"
+                    : "text-blue-700";
+
+                return (
+                  <div
+                    key={app.id}
+                    className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 flex flex-col justify-between gap-2"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] text-slate-500">
+                        <span className="font-mono font-semibold text-slate-700">{app.id}</span>
+                        <span className={`font-bold ${statusTone}`}>{app.status}</span>
+                      </div>
+                      <div className="text-xs font-bold text-slate-900 line-clamp-1">
+                        {app.name}
+                      </div>
+                      <div className="text-[11px] text-slate-600 line-clamp-2">
+                        {app.businessPlanTitle}
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-[11px]">
+                      <span className="font-bold text-emerald-900">
+                        {formatRupiah(app.amountRequested)}
+                      </span>
+                      <span className="text-slate-500">Tenor {app.repaymentPeriodMonths} bln</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-slate-900">58.400+</div>
-            <p className="text-xs text-amber-600 font-medium mt-0.5">
-              global.islamicity.tv streaming
-            </p>
-          </div>
-        </div>
+        )}
       </section>
 
       {/* 5 Core Pillars Pathway */}
@@ -892,6 +1103,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </span>
         </div>
       </section>
+
+      {/* Modal Ekspor Laporan Ringkasan Pemberdayaan & Status Qardhul Hasan ke PDF */}
+      <DashboardReportExportModal
+        isOpen={isReportExportOpen}
+        onClose={() => setIsReportExportOpen(false)}
+        qardhulHasanApplications={qardhulHasanApplications}
+        crowdfundProjects={
+          crowdfundProjects && crowdfundProjects.length > 0
+            ? crowdfundProjects
+            : mockCrowdfundProjects
+        }
+        userProfile={userProfile}
+        currentTier={currentTier}
+        unlockedBadgesCount={unlockedBadges.length}
+        severanceSummary={{
+          severanceInput,
+          monthlyExpense,
+          emergencyFund,
+          businessFund,
+          skillFund,
+          charityFund,
+          runwayMonths,
+        }}
+      />
     </div>
   );
 };

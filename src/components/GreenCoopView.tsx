@@ -19,6 +19,7 @@ import {
 import { GreenBlueprint } from "../types";
 import { useEmpowerment } from "../context/EmpowermentContext";
 import { SocialImpactTracker } from "./SocialImpactTracker";
+import { PersonalImpactLedger } from "./PersonalImpactLedger";
 
 interface GreenCoopViewProps {
   blueprints: GreenBlueprint[];
@@ -137,6 +138,11 @@ export const GreenCoopView: React.FC<GreenCoopViewProps> = ({ blueprints }) => {
       {/* Social Impact Tracker Component */}
       <section>
         <SocialImpactTracker />
+      </section>
+
+      {/* Personal Impact Ledger Component */}
+      <section>
+        <PersonalImpactLedger />
       </section>
 
       {/* Blueprints Section */}

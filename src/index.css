@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @keyframes shimmer {
   0% {
@@ -8,3 +9,242 @@
     transform: translateX(200%);
   }
 }
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 38s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.animate-marquee-slow {
+  animation-duration: 55s !important;
+}
+
+.animate-marquee-fast {
+  animation-duration: 22s !important;
+}
+
+.animate-marquee-paused {
+  animation-play-state: paused !important;
+}
+
+/* ============================================================================
+   MASJIDIL HARAM NIGHT MODE ("haram-night")
+   Makkah midnight obsidian (#060a12), Haram marble slate (#0d1320),
+   lantern gold (#d4af37 / #fbbf24), and serene courtyard emerald (#10b981).
+   ============================================================================ */
+
+.haram-sky-canvas {
+  background-color: #060911;
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -6%, rgba(217, 119, 6, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 35% at 85% 15%, rgba(16, 185, 129, 0.09), transparent 60%),
+    radial-gradient(ellipse 50% 35% at 15% 40%, rgba(245, 158, 11, 0.05), transparent 60%);
+  background-attachment: fixed;
+}
+
+.haram-header-glow {
+  background-image:
+    radial-gradient(circle at 20% 0%, rgba(251, 191, 36, 0.12), transparent 45%),
+    radial-gradient(circle at 80% 0%, rgba(16, 185, 129, 0.14), transparent 45%);
+}
+
+html.haram-night body {
+  background-color: #060911;
+  color: #e2e8f0;
+}
+
+/* Main light card surfaces -> Haram Marble Obsidian */
+html.haram-night .bg-white,
+html.haram-night .bg-white\/95,
+html.haram-night .bg-white\/90,
+html.haram-night .bg-white\/80 {
+  background-color: #0c121e;
+  color: #e2e8f0;
+}
+
+html.haram-night .bg-slate-50,
+html.haram-night .bg-slate-50\/90,
+html.haram-night .bg-slate-50\/80,
+html.haram-night .bg-slate-50\/70,
+html.haram-night .bg-slate-50\/50,
+html.haram-night .bg-slate-100,
+html.haram-night .bg-slate-100\/70,
+html.haram-night .bg-slate-100\/80 {
+  background-color: #111827;
+}
+
+html.haram-night .bg-slate-200 {
+  background-color: #1e293b;
+}
+
+/* Subtle light-tinted panels -> serene nocturnal Haram tints */
+html.haram-night .bg-emerald-50,
+html.haram-night .bg-emerald-50\/90,
+html.haram-night .bg-emerald-50\/80,
+html.haram-night .bg-emerald-50\/40 {
+  background-color: rgba(6, 78, 59, 0.24);
+}
+
+html.haram-night .bg-teal-50,
+html.haram-night .bg-teal-50\/80,
+html.haram-night .bg-teal-50\/40 {
+  background-color: rgba(15, 118, 110, 0.22);
+}
+
+html.haram-night .bg-amber-50,
+html.haram-night .bg-amber-50\/80 {
+  background-color: rgba(180, 83, 9, 0.18);
+}
+
+html.haram-night .bg-lime-50,
+html.haram-night .bg-lime-50\/80 {
+  background-color: rgba(77, 124, 15, 0.2);
+}
+
+html.haram-night .bg-blue-50,
+html.haram-night .bg-blue-50\/80 {
+  background-color: rgba(29, 78, 216, 0.18);
+}
+
+html.haram-night .bg-rose-50,
+html.haram-night .bg-indigo-50 {
+  background-color: rgba(159, 18, 57, 0.18);
+}
+
+/* Override light gradient cards (from-white via-emerald-50/40 ...) */
+html.haram-night [class~="from-white"] {
+  --tw-gradient-from: #0d1422;
+  --tw-gradient-via: rgba(6, 78, 59, 0.22);
+  --tw-gradient-to: rgba(17, 24, 39, 0.95);
+}
+
+/* Night borders with warm gold & deep slate */
+html.haram-night .border-slate-100,
+html.haram-night .border-slate-200,
+html.haram-night .border-slate-200\/90,
+html.haram-night .border-slate-200\/80,
+html.haram-night .border-slate-300 {
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+html.haram-night .border-emerald-100,
+html.haram-night .border-emerald-100\/90,
+html.haram-night .border-emerald-200,
+html.haram-night .border-emerald-200\/90,
+html.haram-night .border-emerald-200\/80 {
+  border-color: rgba(245, 158, 11, 0.22);
+}
+
+html.haram-night .border-teal-200,
+html.haram-night .border-amber-200,
+html.haram-night .border-blue-200,
+html.haram-night .border-lime-200 {
+  border-color: rgba(245, 158, 11, 0.24);
+}
+
+/* Typography readability on night surfaces */
+html.haram-night .text-slate-900 {
+  color: #f8fafc;
+}
+
+html.haram-night .text-slate-800 {
+  color: #e2e8f0;
+}
+
+html.haram-night .text-slate-700 {
+  color: #cbd5e1;
+}
+
+html.haram-night .text-slate-600 {
+  color: #94a3b8;
+}
+
+html.haram-night .text-slate-500 {
+  color: #94a3b8;
+}
+
+html.haram-night .text-emerald-950:not([class~="from-amber-400"]):not([class~="from-amber-300"]):not([class~="bg-amber-400"]),
+html.haram-night .text-emerald-900,
+html.haram-night .text-emerald-800 {
+  color: #6ee7b7;
+}
+
+html.haram-night .text-emerald-700 {
+  color: #34d399;
+}
+
+html.haram-night .text-teal-950,
+html.haram-night .text-teal-900,
+html.haram-night .text-teal-800,
+html.haram-night .text-teal-700 {
+  color: #5eead4;
+}
+
+html.haram-night .text-amber-950,
+html.haram-night .text-amber-900,
+html.haram-night .text-amber-800,
+html.haram-night .text-amber-700 {
+  color: #fcd34d;
+}
+
+html.haram-night .text-lime-800,
+html.haram-night .text-lime-700 {
+  color: #bef264;
+}
+
+html.haram-night .text-blue-950,
+html.haram-night .text-blue-900,
+html.haram-night .text-blue-800 {
+  color: #93c5fd;
+}
+
+/* Protect text contrast inside bright amber/emerald/teal buttons and badges */
+html.haram-night [class~="from-amber-400"] .text-emerald-950,
+html.haram-night [class~="from-amber-400"].text-emerald-950,
+html.haram-night [class~="bg-amber-400"] .text-slate-950,
+html.haram-night [class~="bg-amber-400"].text-slate-950,
+html.haram-night [class~="bg-amber-400"].text-emerald-950,
+html.haram-night [class~="bg-emerald-500"].text-slate-950,
+html.haram-night [class~="from-emerald-500"].text-slate-950 {
+  color: #022c22;
+}
+
+/* Form controls in Haram Night Mode */
+html.haram-night input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.haram-night select,
+html.haram-night textarea {
+  background-color: #090e1a;
+  color: #f1f5f9;
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+html.haram-night input::placeholder,
+html.haram-night textarea::placeholder {
+  color: #64748b;
+}
+
+/* Recharts axes & legends legibility in Haram Night Mode */
+html.haram-night .recharts-cartesian-axis-tick-value tspan,
+html.haram-night .recharts-legend-item-text {
+  fill: #cbd5e1;
+  color: #cbd5e1;
+}
+
+html.haram-night .recharts-cartesian-grid line {
+  stroke: rgba(148, 163, 184, 0.16);
+}
+

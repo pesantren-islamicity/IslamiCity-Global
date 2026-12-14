@@ -306,4 +306,39 @@ export interface TerritoryMasterplan {
   };
 }
 
+export type MilestoneCategory =
+  | "pendanaan"
+  | "proyek_target"
+  | "eco_audit"
+  | "qardhul_hasan"
+  | "wakaf_mesin"
+  | "umkm_mandiri"
+  | "pelatihan_umat";
+
+export type GlobalMilestoneFilterGroup =
+  | "semua"
+  | "investasi_hijau"
+  | "qardhul_hasan"
+  | "pelatihan_umat";
+
+export interface GlobalMilestone {
+  id: string;
+  category: MilestoneCategory;
+  categoryLabel: string;
+  actorName: string;
+  actorCity: string;
+  actorRole?: string;
+  projectTitle: string;
+  actionText: string;
+  highlightMetric: string;
+  metricType: "amount" | "co2" | "jobs" | "mustahik" | "percent";
+  timestamp: string;
+  rawDate?: string;
+  reactionsCount: number;
+  userReacted?: boolean;
+  impactQuote?: string;
+  verifiedBy: string;
+  linkTarget?: string;
+}
+
 

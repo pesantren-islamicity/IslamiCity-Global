@@ -26,6 +26,7 @@ import { IslamicityAcademyView } from "./components/IslamicityAcademyView";
 import { UserProfileModal, EmpowermentRewardToast } from "./components/UserProfileModal";
 import { NotifikasiKeberkahan } from "./components/NotifikasiKeberkahan";
 import { EmpowermentProvider, useEmpowerment } from "./context/EmpowermentContext";
+import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import {
   PhoneCall,
   ShieldCheck,
@@ -43,6 +44,7 @@ import confetti from "canvas-confetti";
 
 function MainApp() {
   const { awardPoints } = useEmpowerment();
+  const { isHaramNight } = useTheme();
   const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
   const [applications, setApplications] =
     useState<QardhulHasanApplication[]>(initialApplications);
@@ -168,12 +170,19 @@ function MainApp() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100/70 text-slate-800 flex flex-col font-sans selection:bg-emerald-200 selection:text-emerald-950">
+    <div
+      className={`min-h-screen flex flex-col font-sans transition-colors duration-300 ${
+        isHaramNight
+          ? "haram-sky-canvas text-slate-100 selection:bg-amber-400/30 selection:text-amber-100"
+          : "bg-slate-100/70 text-slate-800 selection:bg-emerald-200 selection:text-emerald-950"
+      }`}
+    >
       {/* Global Header */}
       <Header
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        onOpenHotline={() => setIsHotlineOpen(true)}
+        onOpenHotlineModal={() => setIsHotlineOpen(true)}
+        onOpenApplyModal={() => setIsApplyModalOpen(true)}
       />
 
       {/* Main Content Area */}
@@ -240,7 +249,13 @@ function MainApp() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-950 text-white border-t border-slate-800 mt-12 py-10">
+      <footer
+        className={`text-white border-t mt-12 py-10 transition-colors duration-300 ${
+          isHaramNight
+            ? "bg-[#04060c] border-amber-500/25"
+            : "bg-slate-950 border-slate-800"
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="space-y-3 md:col-span-2">
@@ -698,9 +713,11 @@ function MainApp() {
 
 export default function App() {
   return (
-    <EmpowermentProvider>
-      <MainApp />
-    </EmpowermentProvider>
+    <ThemeProvider>
+      <EmpowermentProvider>
+        <MainApp />
+      </EmpowermentProvider>
+    </ThemeProvider>
   );
 }
 
