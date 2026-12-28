@@ -42,7 +42,521 @@ interface DashboardReportExportModalProps {
   severanceSummary: SeveranceSummary;
 }
 
-type StatusFilter = "all" | "approved_disbursed" | "in_review";
+export type ReportStatusFilter = "all" | "approved_disbursed" | "in_review";
+
+export interface GenerateDashboardPDFOptions {
+  qardhulHasanApplications: QardhulHasanApplication[];
+  crowdfundProjects: CrowdfundProject[];
+  userProfile: UserProfile;
+  currentTier: EmpowermentTier;
+  unlockedBadgesCount: number;
+  severanceSummary: SeveranceSummary;
+  statusFilter?: ReportStatusFilter;
+  includeImpactSummary?: boolean;
+  includePersonalProfile?: boolean;
+  includeQardhulHasan?: boolean;
+}
+
+const formatRupiahPDF = (val: number) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(val);
+
+export function generateDashboardImpactPDF({
+  qardhulHasanApplications,
+  crowdfundProjects,
+  userProfile,
+  currentTier,
+  unlockedBadgesCount,
+  severanceSummary,
+  statusFilter = "all",
+  includeImpactSummary = true,
+  includePersonalProfile = true,
+  includeQardhulHasan = true,
+}: GenerateDashboardPDFOptions): string {
+  const filteredApplications =
+    statusFilter === "approved_disbursed"
+      ? qardhulHasanApplications.filter(
+          (app) => app.status === "Disetujui" || app.status === "Tersalurkan"
+        )
+      : statusFilter === "in_review"
+      ? qardhulHasanApplications.filter(
+          (app) => app.status === "Ditinjau" || app.status === "Verifikasi Fiqih"
+        )
+      : qardhulHasanApplications;
+
+  const statusCounts = {
+    total: qardhulHasanApplications.length,
+    tersalurkan: qardhulHasanApplications.filter((a) => a.status === "Tersalurkan").length,
+    disetujui: qardhulHasanApplications.filter((a) => a.status === "Disetujui").length,
+    verifikasi: qardhulHasanApplications.filter((a) => a.status === "Verifikasi Fiqih").length,
+    ditinjau: qardhulHasanApplications.filter((a) => a.status === "Ditinjau").length,
+    filteredNominal: filteredApplications.reduce((acc, a) => acc + a.amountRequested, 0),
+  };
+
+  const crowdfundSummary = {
+    count: crowdfundProjects.length,
+    totalRaised: crowdfundProjects.reduce((acc, p) => acc + p.currentAmount, 0),
+    totalInvestors: crowdfundProjects.reduce((acc, p) => acc + p.investorsCount, 0),
+    fundedCount: crowdfundProjects.filter(
+      (p) => p.isFunded || p.currentAmount >= p.targetAmount
+    ).length,
+  };
+
+  const issueDateStr = new Date().toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const docRefCode = `IC-PB-${new Date().getFullYear()}-${String(
+    qardhulHasanApplications.length
+  ).padStart(3, "0")}Q`;
+
+  const doc = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4",
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 14;
+  const contentWidth = pageWidth - marginX * 2;
+  let y = 14;
+
+  const ensurePageSpace = (neededHeight: number) => {
+    if (y + neededHeight > pageHeight - 18) {
+      doc.addPage();
+      y = 16;
+    }
+  };
+
+  // Top Header Banner (Emerald + Gold)
+  doc.setFillColor(6, 78, 59);
+  doc.rect(0, 0, pageWidth, 29, "F");
+  doc.setFillColor(217, 119, 6);
+  doc.rect(0, 29, pageWidth, 1.8, "F");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text("ISLAMICITY GLOBAL — SOLUSI CERDAS BERDAYA", marginX, 11.5);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(209, 250, 229);
+  doc.text(
+    "Laporan Ringkasan Dampak Pemberdayaan Ekonomi Umat & Status Qardhul Hasan",
+    marginX,
+    18
+  );
+  doc.text(
+    `No. Dokumen: ${docRefCode}  |  Tanggal Terbit: ${issueDateStr}  |  global.islamicity.tv`,
+    marginX,
+    23.5
+  );
+
+  y = 38;
+
+  // Document Title
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.setTextColor(15, 23, 42);
+  doc.text("LAPORAN RINGKASAN DAMPAK PEMBERDAYAAN EKONOMI UMAT", marginX, y);
+  y += 5.5;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    "Rekapitulasi dampak sosial-ekonomi syariah hijau, capaian anggota, dan status pembiayaan 0% bunga.",
+    marginX,
+    y
+  );
+  y += 7;
+
+  // SECTION 1: RINGKASAN DAMPAK PEMBERDAYAAN EKONOMI UMAT
+  if (includeImpactSummary) {
+    ensurePageSpace(54);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(6, 78, 59);
+    doc.text("1. RINGKASAN DAMPAK PEMBERDAYAAN EKONOMI UMAT (EKOSISTEM)", marginX, y);
+    y += 4;
+
+    const cardW = (contentWidth - 9) / 4;
+    const cardH = 16;
+    const summaryCards = [
+      {
+        label: "DANA QARDHUL HASAN",
+        val: "Rp 2,85 M+",
+        sub: "100% Bebas Riba Tersalurkan",
+        col: [6, 78, 59] as const,
+      },
+      {
+        label: "KORBAN PHK TERBINA",
+        val: "1.942 Jiwa",
+        sub: "88 Jamaah Usaha Mandiri",
+        col: [15, 118, 110] as const,
+      },
+      {
+        label: "PROYEK HIJAU & HALAL",
+        val: "430+ Proyek",
+        sub: "Sirkular, Organik & Digital",
+        col: [77, 124, 15] as const,
+      },
+      {
+        label: "PEMIRSA TV EDUKASI",
+        val: "58.400+",
+        sub: "Jamaah Belajar Muamalah",
+        col: [180, 83, 9] as const,
+      },
+    ];
+
+    summaryCards.forEach((c, idx) => {
+      const cx = marginX + idx * (cardW + 3);
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(cx, y, cardW, cardH, 2, 2, "FD");
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(6.3);
+      doc.setTextColor(100, 116, 139);
+      doc.text(c.label, cx + 2.5, y + 4.3);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(c.col[0], c.col[1], c.col[2]);
+      doc.text(c.val, cx + 2.5, y + 9.8);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(6);
+      doc.setTextColor(100, 116, 139);
+      doc.text(c.sub, cx + 2.5, y + 13.8);
+    });
+
+    y += cardH + 3.5;
+
+    // Crowdfunding & Green Coop Highlight Strip
+    doc.setFillColor(236, 253, 245);
+    doc.setDrawColor(167, 243, 208);
+    doc.roundedRect(marginX, y, contentWidth, 9.5, 1.5, 1.5, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.4);
+    doc.setTextColor(6, 78, 59);
+    doc.text(
+      `Crowdfunding Proyek Hijau Aktif: ${crowdfundSummary.count} Proyek (${crowdfundSummary.fundedCount} Terdanai 100%)  |  Terhimpun: ${formatRupiahPDF(
+        crowdfundSummary.totalRaised
+      )}  |  Partisipasi: ${crowdfundSummary.totalInvestors} Pemodal Jamaah`,
+      marginX + 3,
+      y + 6
+    );
+    y += 12;
+
+    // SDGs Alignment Strip
+    doc.setFillColor(255, 251, 235);
+    doc.setDrawColor(253, 230, 138);
+    doc.roundedRect(marginX, y, contentWidth, 9.5, 1.5, 1.5, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6.9);
+    doc.setTextColor(146, 64, 14);
+    doc.text(
+      "Selaras 8 SDGs PBB:  SDG 01 Tanpa Kemiskinan  ·  SDG 04 Edukasi Umat  ·  SDG 07 Energi Bersih  ·  SDG 08 Pekerjaan Layak  ·  SDG 10 Kurangi Kesenjangan  ·  SDG 12 Ekonomi Sirkular  ·  SDG 13 Aksi Iklim  ·  SDG 17 Kemitraan",
+      marginX + 3,
+      y + 6
+    );
+
+    y += 14;
+  }
+
+  // SECTION 2: PROFIL PEMBERDAYAAN & RENCANA PESANGON
+  if (includePersonalProfile) {
+    ensurePageSpace(42);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(6, 78, 59);
+    doc.text("2. PROFIL PEMBERDAYAAN ANGGOTA & SIMULASI PESANGON 40/30/20/10", marginX, y);
+    y += 4;
+
+    const boxH = 31;
+    doc.setFillColor(240, 253, 244);
+    doc.setDrawColor(16, 185, 129);
+    doc.roundedRect(marginX, y, contentWidth, boxH, 2.5, 2.5, "FD");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 42);
+    doc.text(userProfile.name, marginX + 4, y + 6.5);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text(
+      `Peran: ${userProfile.role}  |  Kota: ${userProfile.city}  |  Level ${currentTier.level}: ${currentTier.name} (${userProfile.totalPoints} Poin Berdaya · ${unlockedBadgesCount} Lencana)`,
+      marginX + 4,
+      y + 11.5
+    );
+
+    const subW = (contentWidth - 17) / 4;
+    const subY = y + 14.5;
+    const allocs = [
+      {
+        title: "40% DANA DARURAT",
+        val: formatRupiahPDF(severanceSummary.emergencyFund),
+        sub: `Runway ${severanceSummary.runwayMonths} Bulan`,
+      },
+      {
+        title: "30% MODAL USAHA",
+        val: formatRupiahPDF(severanceSummary.businessFund),
+        sub: "Usaha Halal / Koperasi",
+      },
+      {
+        title: "20% UPGRADE SKILL",
+        val: formatRupiahPDF(severanceSummary.skillFund),
+        sub: "Vokasi & Sertifikasi",
+      },
+      {
+        title: "10% INFAQ & WAKAF",
+        val: formatRupiahPDF(severanceSummary.charityFund),
+        sub: "Pembuka Keberkahan",
+      },
+    ];
+
+    allocs.forEach((item, idx) => {
+      const sx = marginX + 4 + idx * (subW + 3);
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(209, 250, 229);
+      doc.roundedRect(sx, subY, subW, 13, 1.5, 1.5, "FD");
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(6);
+      doc.setTextColor(100, 116, 139);
+      doc.text(item.title, sx + 2, subY + 4);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.setTextColor(6, 78, 59);
+      doc.text(item.val, sx + 2, subY + 8.3);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(5.8);
+      doc.setTextColor(100, 116, 139);
+      doc.text(item.sub, sx + 2, subY + 11.6);
+    });
+
+    y += boxH + 6.5;
+  }
+
+  // SECTION 3: STATUS PENGAJUAN QARDHUL HASAN
+  if (includeQardhulHasan) {
+    ensurePageSpace(30);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(6, 78, 59);
+    const sectionTitle =
+      includeImpactSummary && includePersonalProfile
+        ? "3. STATUS PENGAJUAN PEMBIAYAAN QARDHUL HASAN (0% BUNGA)"
+        : includeImpactSummary || includePersonalProfile
+        ? "2. STATUS PENGAJUAN PEMBIAYAAN QARDHUL HASAN (0% BUNGA)"
+        : "1. STATUS PENGAJUAN PEMBIAYAAN QARDHUL HASAN (0% BUNGA)";
+    doc.text(sectionTitle, marginX, y);
+    y += 4;
+
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(marginX, y, contentWidth, 10.5, 1.5, 1.5, "FD");
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(30, 41, 59);
+    doc.text(
+      `Total Pengajuan: ${statusCounts.total}  |  Tersalurkan: ${statusCounts.tersalurkan}  |  Disetujui: ${statusCounts.disetujui}  |  Verifikasi Fiqih: ${statusCounts.verifikasi}  |  Ditinjau: ${statusCounts.ditinjau}`,
+      marginX + 3,
+      y + 4.3
+    );
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(6, 78, 59);
+    doc.text(
+      `Total Nilai Pengajuan Ditampilkan (${filteredApplications.length} data): ${formatRupiahPDF(
+        statusCounts.filteredNominal
+      )}`,
+      marginX + 3,
+      y + 8.5
+    );
+    y += 13.5;
+
+    const drawTableHeader = () => {
+      doc.setFillColor(15, 23, 42);
+      doc.rect(marginX, y, contentWidth, 7, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      doc.setTextColor(255, 255, 255);
+      doc.text("ID & TGL", marginX + 2, y + 4.7);
+      doc.text("PEMOHON & LATAR BELAKANG", marginX + 26, y + 4.7);
+      doc.text("RENCANA USAHA", marginX + 80, y + 4.7);
+      doc.text("NOMINAL & TENOR", marginX + 134, y + 4.7);
+      doc.text("STATUS", marginX + 163, y + 4.7);
+      y += 7;
+    };
+
+    if (filteredApplications.length === 0) {
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(marginX, y, contentWidth, 14, 1.5, 1.5, "FD");
+      doc.setFont("helvetica", "italic");
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text(
+        "Tidak ada data pengajuan Qardhul Hasan untuk filter status yang dipilih.",
+        marginX + 4,
+        y + 8.5
+      );
+      y += 18;
+    } else {
+      drawTableHeader();
+
+      filteredApplications.forEach((app, idx) => {
+        const planLines = doc.splitTextToSize(app.businessPlanTitle, 50);
+        const companyLines = doc.splitTextToSize(app.formerCompany || "-", 50);
+        const lineCount = Math.max(planLines.length, companyLines.length, 2);
+        const rowH = Math.max(12.5, lineCount * 3.8 + 5);
+
+        if (y + rowH > pageHeight - 24) {
+          doc.addPage();
+          y = 16;
+          drawTableHeader();
+        }
+
+        if (idx % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(marginX, y, contentWidth, rowH, "F");
+        }
+        doc.setDrawColor(226, 232, 240);
+        doc.line(marginX, y + rowH, pageWidth - marginX, y + rowH);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7);
+        doc.setTextColor(15, 23, 42);
+        doc.text(app.id, marginX + 2, y + 4.5);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6.2);
+        doc.setTextColor(100, 116, 139);
+        doc.text(app.submittedAt, marginX + 2, y + 8.5);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.2);
+        doc.setTextColor(15, 23, 42);
+        doc.text(app.name, marginX + 26, y + 4.5);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6.2);
+        doc.setTextColor(100, 116, 139);
+        doc.text(companyLines.slice(0, 2), marginX + 26, y + 8.2);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(6.8);
+        doc.setTextColor(6, 78, 59);
+        doc.text(planLines.slice(0, 2), marginX + 80, y + 4.5);
+        if (app.isGreenCertified) {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(5.8);
+          doc.setTextColor(77, 124, 15);
+          doc.text("[Tersertifikasi Hijau]", marginX + 80, y + rowH - 2);
+        }
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7);
+        doc.setTextColor(15, 23, 42);
+        doc.text(formatRupiahPDF(app.amountRequested), marginX + 134, y + 4.5);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6.2);
+        doc.setTextColor(100, 116, 139);
+        doc.text(`${app.repaymentPeriodMonths} bln · 0% Bunga`, marginX + 134, y + 8.5);
+
+        let badgeBg: [number, number, number] = [226, 232, 240];
+        let badgeFg: [number, number, number] = [51, 65, 85];
+        if (app.status === "Tersalurkan") {
+          badgeBg = [209, 250, 229];
+          badgeFg = [6, 95, 70];
+        } else if (app.status === "Disetujui") {
+          badgeBg = [204, 251, 241];
+          badgeFg = [15, 118, 110];
+        } else if (app.status === "Verifikasi Fiqih") {
+          badgeBg = [254, 243, 199];
+          badgeFg = [146, 64, 14];
+        } else {
+          badgeBg = [219, 234, 254];
+          badgeFg = [30, 64, 175];
+        }
+
+        doc.setFillColor(badgeBg[0], badgeBg[1], badgeBg[2]);
+        doc.roundedRect(marginX + 162, y + 2.2, 20, 5.5, 1, 1, "F");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(6);
+        doc.setTextColor(badgeFg[0], badgeFg[1], badgeFg[2]);
+        doc.text(app.status.toUpperCase(), marginX + 163.5, y + 6);
+
+        y += rowH;
+      });
+      y += 6;
+    }
+  }
+
+  // FOOTER / PENGESAHAN
+  ensurePageSpace(32);
+  doc.setFillColor(241, 245, 249);
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(marginX, y, contentWidth, 25, 2, 2, "FD");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.8);
+  doc.setTextColor(15, 23, 42);
+  doc.text("PENGESAHAN BAITUL MAAL & DEWAN PENGAWAS SYARIAH ISLAMICITY", marginX + 4, y + 6);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.8);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    "1. Pembiayaan Qardhul Hasan bersifat 100% tanpa bunga/riba (0%) dan diprioritaskan bagi korban PHK & UMKM hijau.",
+    marginX + 4,
+    y + 11.5
+  );
+  doc.text(
+    `2. Laporan ini dihasilkan langsung dari Dashboard IslamiCity Global pada ${issueDateStr} (Ref: ${docRefCode}).`,
+    marginX + 4,
+    y + 16.5
+  );
+  doc.text(
+    "3. Kepatuhan Syariah diaudit oleh Komite Fiqih Muamalah & Lembaga Nazhir Wakaf Produktif.",
+    marginX + 4,
+    y + 21.5
+  );
+
+  // Page Numbers
+  const pageCount = doc.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(148, 163, 184);
+    doc.text(
+      `IslamiCity Global • Laporan Dampak Ekonomi Umat (${docRefCode})`,
+      marginX,
+      pageHeight - 7
+    );
+    doc.text(
+      `Halaman ${i} dari ${pageCount}`,
+      pageWidth - marginX - 22,
+      pageHeight - 7
+    );
+  }
+
+  const filename = `Laporan_Dampak_Ekonomi_Umat_${new Date()
+    .toISOString()
+    .slice(0, 10)}.pdf`;
+  doc.save(filename);
+  return filename;
+}
+
+type StatusFilter = ReportStatusFilter;
 
 export const DashboardReportExportModal: React.FC<DashboardReportExportModalProps> = ({
   isOpen,
@@ -124,441 +638,18 @@ export const DashboardReportExportModal: React.FC<DashboardReportExportModalProp
     setIsExporting(true);
 
     try {
-      const doc = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
+      const filename = generateDashboardImpactPDF({
+        qardhulHasanApplications,
+        crowdfundProjects,
+        userProfile,
+        currentTier,
+        unlockedBadgesCount,
+        severanceSummary,
+        statusFilter,
+        includeImpactSummary,
+        includePersonalProfile,
+        includeQardhulHasan,
       });
-
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-      const marginX = 14;
-      const contentWidth = pageWidth - marginX * 2;
-      let y = 14;
-
-      const ensurePageSpace = (neededHeight: number) => {
-        if (y + neededHeight > pageHeight - 18) {
-          doc.addPage();
-          y = 16;
-        }
-      };
-
-      // Top Header Banner (Emerald + Gold)
-      doc.setFillColor(6, 78, 59); // emerald-900
-      doc.rect(0, 0, pageWidth, 29, "F");
-      doc.setFillColor(217, 119, 6); // amber-600
-      doc.rect(0, 29, pageWidth, 1.8, "F");
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(14.5);
-      doc.setTextColor(255, 255, 255);
-      doc.text("ISLAMICITY GLOBAL — SOLUSI CERDAS BERDAYA", marginX, 11.5);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.5);
-      doc.setTextColor(209, 250, 229);
-      doc.text(
-        "Laporan Ringkasan Dampak Pemberdayaan Umat & Status Pengajuan Qardhul Hasan",
-        marginX,
-        18
-      );
-      doc.text(
-        `No. Dokumen: ${docRefCode}  |  Tanggal Terbit: ${issueDateStr}  |  global.islamicity.tv`,
-        marginX,
-        23.5
-      );
-
-      y = 38;
-
-      // Document Title
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(13.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text("LAPORAN RINGKASAN PEMBERDAYAAN UMAT & QARDHUL HASAN", marginX, y);
-      y += 5.5;
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text(
-        "Rekapitulasi dampak sosial-ekonomi syariah hijau, capaian anggota, dan status pembiayaan 0% bunga.",
-        marginX,
-        y
-      );
-      y += 7;
-
-      // SECTION 1: RINGKASAN DAMPAK PEMBERDAYAAN UMAT
-      if (includeImpactSummary) {
-        ensurePageSpace(42);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10);
-        doc.setTextColor(6, 78, 59);
-        doc.text("1. RINGKASAN DAMPAK PEMBERDAYAAN UMAT (EKOSISTEM NASIONAL)", marginX, y);
-        y += 4;
-
-        const cardW = (contentWidth - 9) / 4;
-        const cardH = 16;
-        const summaryCards = [
-          {
-            label: "DANA QARDHUL HASAN",
-            val: "Rp 2,85 M+",
-            sub: "100% Bebas Riba Tersalurkan",
-            col: [6, 78, 59] as const,
-          },
-          {
-            label: "KORBAN PHK TERBINA",
-            val: "1.942 Jiwa",
-            sub: "88 Jamaah Usaha Mandiri",
-            col: [15, 118, 110] as const,
-          },
-          {
-            label: "PROYEK HIJAU & HALAL",
-            val: "430+ Proyek",
-            sub: "Sirkular, Organik & Digital",
-            col: [77, 124, 15] as const,
-          },
-          {
-            label: "PEMIRSA TV EDUKASI",
-            val: "58.400+",
-            sub: "Jamaah Belajar Muamalah",
-            col: [180, 83, 9] as const,
-          },
-        ];
-
-        summaryCards.forEach((c, idx) => {
-          const cx = marginX + idx * (cardW + 3);
-          doc.setFillColor(248, 250, 252);
-          doc.setDrawColor(203, 213, 225);
-          doc.roundedRect(cx, y, cardW, cardH, 2, 2, "FD");
-
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(6.3);
-          doc.setTextColor(100, 116, 139);
-          doc.text(c.label, cx + 2.5, y + 4.3);
-
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(10);
-          doc.setTextColor(c.col[0], c.col[1], c.col[2]);
-          doc.text(c.val, cx + 2.5, y + 9.8);
-
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(6);
-          doc.setTextColor(100, 116, 139);
-          doc.text(c.sub, cx + 2.5, y + 13.8);
-        });
-
-        y += cardH + 4;
-
-        // Crowdfunding & Green Coop Highlight Strip
-        doc.setFillColor(236, 253, 245);
-        doc.setDrawColor(167, 243, 208);
-        doc.roundedRect(marginX, y, contentWidth, 9.5, 1.5, 1.5, "FD");
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(7.5);
-        doc.setTextColor(6, 78, 59);
-        doc.text(
-          `Crowdfunding Proyek Hijau Aktif: ${crowdfundSummary.count} Proyek (${crowdfundSummary.fundedCount} Terdanai 100%)  |  Terhimpun: ${formatRupiah(
-            crowdfundSummary.totalRaised
-          )}  |  Partisipasi: ${crowdfundSummary.totalInvestors} Pemodal Jamaah`,
-          marginX + 3,
-          y + 6
-        );
-
-        y += 14.5;
-      }
-
-      // SECTION 2: PROFIL PEMBERDAYAAN & RENCANA PESANGON
-      if (includePersonalProfile) {
-        ensurePageSpace(42);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10);
-        doc.setTextColor(6, 78, 59);
-        doc.text("2. PROFIL PEMBERDAYAAN ANGGOTA & SIMULASI PESANGON 40/30/20/10", marginX, y);
-        y += 4;
-
-        const boxH = 31;
-        doc.setFillColor(240, 253, 244);
-        doc.setDrawColor(16, 185, 129);
-        doc.roundedRect(marginX, y, contentWidth, boxH, 2.5, 2.5, "FD");
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10);
-        doc.setTextColor(15, 23, 42);
-        doc.text(userProfile.name, marginX + 4, y + 6.5);
-
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.5);
-        doc.setTextColor(71, 85, 105);
-        doc.text(
-          `Peran: ${userProfile.role}  |  Kota: ${userProfile.city}  |  Level ${currentTier.level}: ${currentTier.name} (${userProfile.totalPoints} Poin Berdaya · ${unlockedBadgesCount} Lencana)`,
-          marginX + 4,
-          y + 11.5
-        );
-
-        const subW = (contentWidth - 17) / 4;
-        const subY = y + 14.5;
-        const allocs = [
-          {
-            title: "40% DANA DARURAT",
-            val: formatRupiah(severanceSummary.emergencyFund),
-            sub: `Runway ${severanceSummary.runwayMonths} Bulan`,
-          },
-          {
-            title: "30% MODAL USAHA",
-            val: formatRupiah(severanceSummary.businessFund),
-            sub: "Usaha Halal / Koperasi",
-          },
-          {
-            title: "20% UPGRADE SKILL",
-            val: formatRupiah(severanceSummary.skillFund),
-            sub: "Vokasi & Sertifikasi",
-          },
-          {
-            title: "10% INFAQ & WAKAF",
-            val: formatRupiah(severanceSummary.charityFund),
-            sub: "Pembuka Keberkahan",
-          },
-        ];
-
-        allocs.forEach((item, idx) => {
-          const sx = marginX + 4 + idx * (subW + 3);
-          doc.setFillColor(255, 255, 255);
-          doc.setDrawColor(209, 250, 229);
-          doc.roundedRect(sx, subY, subW, 13, 1.5, 1.5, "FD");
-
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(6);
-          doc.setTextColor(100, 116, 139);
-          doc.text(item.title, sx + 2, subY + 4);
-
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(8);
-          doc.setTextColor(6, 78, 59);
-          doc.text(item.val, sx + 2, subY + 8.3);
-
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(5.8);
-          doc.setTextColor(100, 116, 139);
-          doc.text(item.sub, sx + 2, subY + 11.6);
-        });
-
-        y += boxH + 6.5;
-      }
-
-      // SECTION 3: STATUS PENGAJUAN QARDHUL HASAN
-      if (includeQardhulHasan) {
-        ensurePageSpace(30);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10);
-        doc.setTextColor(6, 78, 59);
-        const sectionTitle =
-          includeImpactSummary && includePersonalProfile
-            ? "3. STATUS PENGAJUAN PEMBIAYAAN QARDHUL HASAN (0% BUNGA)"
-            : includeImpactSummary || includePersonalProfile
-            ? "2. STATUS PENGAJUAN PEMBIAYAAN QARDHUL HASAN (0% BUNGA)"
-            : "1. STATUS PENGAJUAN PEMBIAYAAN QARDHUL HASAN (0% BUNGA)";
-        doc.text(sectionTitle, marginX, y);
-        y += 4;
-
-        // Status summary strip
-        doc.setFillColor(248, 250, 252);
-        doc.setDrawColor(203, 213, 225);
-        doc.roundedRect(marginX, y, contentWidth, 10.5, 1.5, 1.5, "FD");
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.5);
-        doc.setTextColor(30, 41, 59);
-        doc.text(
-          `Total Pengajuan: ${statusCounts.total}  |  Tersalurkan: ${statusCounts.tersalurkan}  |  Disetujui: ${statusCounts.disetujui}  |  Verifikasi Fiqih: ${statusCounts.verifikasi}  |  Ditinjau: ${statusCounts.ditinjau}`,
-          marginX + 3,
-          y + 4.3
-        );
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(6, 78, 59);
-        doc.text(
-          `Total Nilai Pengajuan Ditampilkan (${filteredApplications.length} data): ${formatRupiah(
-            statusCounts.filteredNominal
-          )}`,
-          marginX + 3,
-          y + 8.5
-        );
-        y += 13.5;
-
-        const drawTableHeader = () => {
-          doc.setFillColor(15, 23, 42);
-          doc.rect(marginX, y, contentWidth, 7, "F");
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(7);
-          doc.setTextColor(255, 255, 255);
-          doc.text("ID & TGL", marginX + 2, y + 4.7);
-          doc.text("PEMOHON & LATAR BELAKANG", marginX + 26, y + 4.7);
-          doc.text("RENCANA USAHA", marginX + 80, y + 4.7);
-          doc.text("NOMINAL & TENOR", marginX + 134, y + 4.7);
-          doc.text("STATUS", marginX + 163, y + 4.7);
-          y += 7;
-        };
-
-        if (filteredApplications.length === 0) {
-          doc.setFillColor(248, 250, 252);
-          doc.roundedRect(marginX, y, contentWidth, 14, 1.5, 1.5, "FD");
-          doc.setFont("helvetica", "italic");
-          doc.setFontSize(8.5);
-          doc.setTextColor(100, 116, 139);
-          doc.text(
-            "Tidak ada data pengajuan Qardhul Hasan untuk filter status yang dipilih.",
-            marginX + 4,
-            y + 8.5
-          );
-          y += 18;
-        } else {
-          drawTableHeader();
-
-          filteredApplications.forEach((app, idx) => {
-            const planLines = doc.splitTextToSize(app.businessPlanTitle, 50);
-            const companyLines = doc.splitTextToSize(app.formerCompany || "-", 50);
-            const lineCount = Math.max(planLines.length, companyLines.length, 2);
-            const rowH = Math.max(12.5, lineCount * 3.8 + 5);
-
-            if (y + rowH > pageHeight - 24) {
-              doc.addPage();
-              y = 16;
-              drawTableHeader();
-            }
-
-            if (idx % 2 === 1) {
-              doc.setFillColor(248, 250, 252);
-              doc.rect(marginX, y, contentWidth, rowH, "F");
-            }
-            doc.setDrawColor(226, 232, 240);
-            doc.line(marginX, y + rowH, pageWidth - marginX, y + rowH);
-
-            // ID & Date
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(7);
-            doc.setTextColor(15, 23, 42);
-            doc.text(app.id, marginX + 2, y + 4.5);
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(6.2);
-            doc.setTextColor(100, 116, 139);
-            doc.text(app.submittedAt, marginX + 2, y + 8.5);
-
-            // Name & Former Company
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(7.2);
-            doc.setTextColor(15, 23, 42);
-            doc.text(app.name, marginX + 26, y + 4.5);
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(6.2);
-            doc.setTextColor(100, 116, 139);
-            doc.text(companyLines.slice(0, 2), marginX + 26, y + 8.2);
-
-            // Business Plan & Green badge
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(6.8);
-            doc.setTextColor(6, 78, 59);
-            doc.text(planLines.slice(0, 2), marginX + 80, y + 4.5);
-            if (app.isGreenCertified) {
-              doc.setFont("helvetica", "normal");
-              doc.setFontSize(5.8);
-              doc.setTextColor(77, 124, 15);
-              doc.text("[Tersertifikasi Hijau]", marginX + 80, y + rowH - 2);
-            }
-
-            // Nominal & Tenor
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(7);
-            doc.setTextColor(15, 23, 42);
-            doc.text(formatRupiah(app.amountRequested), marginX + 134, y + 4.5);
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(6.2);
-            doc.setTextColor(100, 116, 139);
-            doc.text(
-              `${app.repaymentPeriodMonths} bln · 0% Bunga`,
-              marginX + 134,
-              y + 8.5
-            );
-
-            // Status Badge
-            let badgeBg: [number, number, number] = [226, 232, 240];
-            let badgeFg: [number, number, number] = [51, 65, 85];
-            if (app.status === "Tersalurkan") {
-              badgeBg = [209, 250, 229];
-              badgeFg = [6, 95, 70];
-            } else if (app.status === "Disetujui") {
-              badgeBg = [204, 251, 241];
-              badgeFg = [15, 118, 110];
-            } else if (app.status === "Verifikasi Fiqih") {
-              badgeBg = [254, 243, 199];
-              badgeFg = [146, 64, 14];
-            } else {
-              badgeBg = [219, 234, 254];
-              badgeFg = [30, 64, 175];
-            }
-
-            doc.setFillColor(badgeBg[0], badgeBg[1], badgeBg[2]);
-            doc.roundedRect(marginX + 162, y + 2.2, 20, 5.5, 1, 1, "F");
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(6);
-            doc.setTextColor(badgeFg[0], badgeFg[1], badgeFg[2]);
-            doc.text(app.status.toUpperCase(), marginX + 163.5, y + 6);
-
-            y += rowH;
-          });
-          y += 6;
-        }
-      }
-
-      // FOOTER / PENGESAHAN DEWAN PENGAWAS SYARIAH
-      ensurePageSpace(32);
-      doc.setFillColor(241, 245, 249);
-      doc.setDrawColor(203, 213, 225);
-      doc.roundedRect(marginX, y, contentWidth, 25, 2, 2, "FD");
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(7.8);
-      doc.setTextColor(15, 23, 42);
-      doc.text("PENGESAHAN BAITUL MAAL & DEWAN PENGAWAS SYARIAH ISLAMICITY", marginX + 4, y + 6);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(6.8);
-      doc.setTextColor(71, 85, 105);
-      doc.text(
-        "1. Pembiayaan Qardhul Hasan bersifat 100% tanpa bunga/riba (0%) dan diprioritaskan bagi korban PHK & UMKM hijau.",
-        marginX + 4,
-        y + 11.5
-      );
-      doc.text(
-        `2. Laporan ini dihasilkan langsung dari Dashboard IslamiCity Global pada ${issueDateStr} (Ref: ${docRefCode}).`,
-        marginX + 4,
-        y + 16.5
-      );
-      doc.text(
-        "3. Kepatuhan Syariah diaudit oleh Komite Fiqih Muamalah & Lembaga Nazhir Wakaf Produktif.",
-        marginX + 4,
-        y + 21.5
-      );
-
-      // Page Numbers across all pages
-      const pageCount = doc.getNumberOfPages();
-      for (let i = 1; i <= pageCount; i++) {
-        doc.setPage(i);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7);
-        doc.setTextColor(148, 163, 184);
-        doc.text(
-          `IslamiCity Global • Laporan Dampak & Qardhul Hasan (${docRefCode})`,
-          marginX,
-          pageHeight - 7
-        );
-        doc.text(
-          `Halaman ${i} dari ${pageCount}`,
-          pageWidth - marginX - 22,
-          pageHeight - 7
-        );
-      }
-
-      const filename = `Laporan_Pemberdayaan_QardhulHasan_${new Date()
-        .toISOString()
-        .slice(0, 10)}.pdf`;
-      doc.save(filename);
 
       setExportSuccessMsg(`Laporan PDF berhasil diunduh: ${filename}`);
       setTimeout(() => setExportSuccessMsg(null), 4500);

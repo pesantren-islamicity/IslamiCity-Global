@@ -909,6 +909,165 @@ SUSUN MASTERPLAN STRATEGIS DALAM FORMAT JSON BERIKUT (HARUS PERSIS VALID JSON):
 });
 
 
+// 10. Virtual Assistant Cerdas Berdaya (Streaming Multi-Mode Assistant via Interactions API)
+app.post("/api/gemini/berdaya-assistant", async (req, res) => {
+  try {
+    const {
+      message,
+      history = [],
+      mode = "semua",
+      appContext = {},
+    } = req.body ?? {};
+
+    if (!message || typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: "Pertanyaan tidak boleh kosong.",
+      });
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      return res.status(503).json({
+        success: false,
+        code: "MISSING_API_KEY",
+        error:
+          "Layanan Asisten AI belum terhubung dengan kunci API. Silakan periksa konfigurasi di panel Settings > Secrets.",
+      });
+    }
+
+    const modeDirectives: Record<string, string> = {
+      semua:
+        "Mode: Asisten Terpadu IslamiCity Global. Jawab secara komprehensif mencakup pemulihan pasca-PHK, keuangan syariah bebas riba, usaha hijau sirkular, dan pemberdayaan RT/RW Berdaya.",
+      phk:
+        "Mode: Konsultan Pemulihan & Bangkit Pasca-PHK. Fokus utama pada ketahanan mental/spiritual, perhitungan rumus pengelolaan pesangon syariah 40/30/20/10 (40% darurat, 30% modal usaha, 20% peningkatan skill, 10% infaq/zakat), pivot karir 30 hari, serta peluang kerja halal & barter keahlian.",
+      fiqih:
+        "Mode: Konsultan Fiqih Muamalah, Zakat & Qardhul Hasan. Fokus pada hukum akad (Qardhul Hasan 0% bunga, Mudharabah, Musyarakah, Murabahah, Ijarah), nisab zakat pesangon/penghasilan (85g emas / 524kg beras), solusi bebas pinjol/riba, serta rujukan ayat Al-Qur'an, Hadits shahih, dan prinsip Fatwa DSN-MUI.",
+      hijau:
+        "Mode: Arsitek Ekonomi Syariah Hijau (Green Coop). Fokus pada ide usaha sirkular & ramah lingkungan (maggot BSF, hidroponik/aquaponik, bank sampah berkah, panel surya mikro, pengemasan ramah alam), estimasi modal realistis, BEP, dan keselarasan dengan SDGs PBB.",
+      rtrw:
+        "Mode: Pendamping Kader RT/RW Berdaya (Baldatun Thoyyibatun). Fokus pada pembentukan Posko RT/RW Berdaya di masjid/balai warga, Baitul Maal tingkat RT, Indeks Baldatun Thoyyibatun (IBT), musyawarah syura digital, dan blueprint 100 hari transformasi lingkungan.",
+    };
+
+    const selectedDirective =
+      modeDirectives[String(mode)] || modeDirectives.semua;
+
+    const contextLines = [
+      appContext.userName
+        ? `Pengguna aktif: ${String(appContext.userName)} (${String(appContext.userRole || "Anggota")}, ${String(appContext.userCity || "Indonesia")}, ${String(appContext.tierName || "Sahabat Berdaya")}, ${Number(appContext.totalPoints || 0)} Poin Berdaya)`
+        : "",
+      appContext.activeTab
+        ? `Halaman yang sedang dibuka: ${String(appContext.activeTab)}`
+        : "",
+      typeof appContext.qardhCount === "number"
+        ? `Data live dashboard: ${appContext.qardhCount} pengajuan Qardhul Hasan (${appContext.qardhDisbursed || 0} tersalurkan), ${appContext.projectsCount || 0} proyek crowdfunding hijau (${appContext.fundedCount || 0} terdanai penuh), ${appContext.jobsCount || 0} lowongan kerja halal, ${appContext.barterCount || 0} listing barter keahlian.`
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const systemInstruction = `Anda adalah "Berdaya AI", Virtual Assistant Cerdas resmi dari ekosistem **IslamiCity Global - Solusi Berdaya PHK & Ekonomi Syariah Hijau** (global.islamicity.tv).
+
+Karakter & Gaya Bahasa:
+- Berbahasa Indonesia yang hangat, empatik, menenangkan hati, profesional, ringkas, dan sangat aplikatif.
+- Berlandaskan nilai Berdakwah, Bersyariah, Berjamaah, Bermuamalah, dan Green Berkelanjutan.
+- Gunakan pemformatan Markdown yang rapi (subjudul singkat dengan **tebal**, poin bernomor/bullet, dan kutipan singkat ayat Al-Qur'an atau Hadits shahih bila relevan — jangan mengarang nomor ayat/hadits jika tidak yakin).
+- Untuk pertanyaan keuangan/hukum syariah, selalu sertakan catatan singkat bahwa panduan ini bersifat edukatif dan untuk kasus spesifik dapat dikonsultasikan langsung dengan Dewan Pengawas Syariah / Hotline Krisis PHK 24/7 IslamiCity Global.
+- JANGAN menggunakan kode program, JSON mentah, atau menyebut nama model/sistem internal.
+- Jika pengguna menanyakan fitur di platform, arahkan ke menu yang tepat: Beranda Utama (QRIS Zakat, Sedekah Subuh, Peta Posko RT/RW Berdaya, Peta Sebaran Dampak GPS, Indikator SDGs), Islamicity Academy, AI Karir & Usaha, Permodalan Syariah (Qardhul Hasan 0% & Crowdfunding), Bursa Halal & Barter, Koperasi Hijau, dan Islamicity TV.
+
+${selectedDirective}
+
+${contextLines ? `Konteks Live Pengguna:\n${contextLines}` : ""}
+
+Akhiri setiap jawaban dengan 1 kalimat doa/semangat singkat yang menenangkan atau langkah pertama paling mudah yang bisa dilakukan hari ini.`;
+
+    const sanitizedHistory = Array.isArray(history)
+      ? history
+          .slice(-10)
+          .filter(
+            (h: any) =>
+              h &&
+              (h.role === "user" || h.role === "assistant") &&
+              typeof h.content === "string" &&
+              h.content.trim().length > 0
+          )
+          .map(
+            (h: any) =>
+              `${h.role === "user" ? "Pengguna" : "Berdaya AI"}: ${h.content
+                .trim()
+                .slice(0, 1500)}`
+          )
+          .join("\n\n")
+      : "";
+
+    const promptInput = sanitizedHistory
+      ? `Riwayat percakapan sebelumnya:\n${sanitizedHistory}\n\nPertanyaan terbaru Pengguna:\n${message.trim()}`
+      : message.trim();
+
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    if (typeof res.flushHeaders === "function") {
+      res.flushHeaders();
+    }
+
+    const writeEvent = (payload: Record<string, unknown>) => {
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    };
+
+    const stream = await ai.interactions.create({
+      model: "gemini-helium",
+      input: promptInput,
+      system_instruction: systemInstruction,
+      generation_config: {
+        thinking_level: "low",
+      },
+      stream: true,
+      store: false,
+    });
+
+    for await (const event of stream) {
+      if (event.event_type === "step.delta" && event.delta?.type === "text") {
+        if (event.delta.text) {
+          writeEvent({ type: "delta", text: event.delta.text });
+        }
+      }
+    }
+
+    writeEvent({ type: "done" });
+    res.end();
+  } catch (error: any) {
+    console.error("Error in berdaya-assistant:", error);
+    const status = Number(error?.status || error?.statusCode) || 500;
+    const rawMessage = error?.message || "Gagal menghubungi asisten AI.";
+    const isAuthError =
+      status === 401 ||
+      status === 403 ||
+      /API_KEY_INVALID|PERMISSION_DENIED/i.test(rawMessage);
+    const isQuotaError = status === 429 || /RESOURCE_EXHAUSTED/i.test(rawMessage);
+
+    const friendlyMessage = isAuthError
+      ? "Kunci API tidak valid atau tidak memiliki izin. Silakan periksa di panel Settings > Secrets."
+      : isQuotaError
+      ? "Kuota layanan AI sedang mencapai batas. Silakan tunggu sejenak atau periksa paket kunci API Anda di Settings > Secrets."
+      : rawMessage;
+
+    if (res.headersSent) {
+      res.write(
+        `data: ${JSON.stringify({ type: "error", error: friendlyMessage })}\n\n`
+      );
+      res.end();
+    } else {
+      res.status(status >= 400 && status < 600 ? status : 500).json({
+        success: false,
+        error: friendlyMessage,
+      });
+    }
+  }
+});
+
 // Vite Middleware / Static serving
 async function setupViteOrStatic() {
   if (process.env.NODE_ENV !== "production") {

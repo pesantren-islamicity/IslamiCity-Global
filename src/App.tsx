@@ -25,6 +25,11 @@ import { IslamicityTVView } from "./components/IslamicityTVView";
 import { IslamicityAcademyView } from "./components/IslamicityAcademyView";
 import { UserProfileModal, EmpowermentRewardToast } from "./components/UserProfileModal";
 import { NotifikasiKeberkahan } from "./components/NotifikasiKeberkahan";
+import {
+  VirtualAssistantBerdaya,
+  AssistantMode,
+} from "./components/VirtualAssistantBerdaya";
+import { HotlineFAQSection } from "./components/HotlineFAQSection";
 import { EmpowermentProvider, useEmpowerment } from "./context/EmpowermentContext";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import {
@@ -54,9 +59,22 @@ function MainApp() {
   const [barterListings, setBarterListings] =
     useState<SkillBarterListing[]>(mockBarterListings);
 
-  // Modals
+  // Modals & Virtual Assistant
   const [isHotlineOpen, setIsHotlineOpen] = useState(false);
+  const [hotlineTab, setHotlineTab] = useState<"contact" | "faq">("faq");
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  const [assistantQueuedPrompt, setAssistantQueuedPrompt] = useState<{
+    text: string;
+    mode?: AssistantMode;
+  } | null>(null);
+
+  const handleOpenAssistant = (promptText?: string, mode?: AssistantMode) => {
+    if (promptText) {
+      setAssistantQueuedPrompt({ text: promptText, mode });
+    }
+    setIsAssistantOpen(true);
+  };
 
   // Qardhul Hasan Form State
   const [applicantName, setApplicantName] = useState("");
@@ -192,6 +210,7 @@ function MainApp() {
             setActiveTab={setActiveTab}
             onOpenApplyModal={() => setIsApplyModalOpen(true)}
             onOpenHotlineModal={() => setIsHotlineOpen(true)}
+            onOpenAssistant={handleOpenAssistant}
             qardhulHasanApplications={applications}
             crowdfundProjects={crowdfundProjects}
             onInvestProject={handleInvestProject}
@@ -367,19 +386,21 @@ function MainApp() {
       {/* ================= MODAL: HOTLINE DARURAT PHK ================= */}
       {isHotlineOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in duration-200">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in duration-200">
             <div className="flex justify-between items-start border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[10px] font-bold text-rose-700 uppercase bg-rose-50 px-2 py-0.5 rounded">
-                  24/7 Layanan Siaga Umat
-                </span>
-                <h3 className="font-bold text-slate-900 text-lg sm:text-xl font-serif mt-1">
+                <div className="text-[11px] font-semibold text-rose-700">
+                  Layanan Siaga Umat · 24 Jam
+                </div>
+                <h3 className="font-bold text-slate-900 text-lg sm:text-xl font-serif mt-0.5">
                   Hotline & Pendampingan Darurat PHK
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setIsHotlineOpen(false)}
                 className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                aria-label="Tutup Hotline Modal"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -405,18 +426,18 @@ function MainApp() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs">
                     <span className="text-emerald-800 font-bold block">
-                      📞 Bebas Pulsa (Konseling):
+                      Bebas Pulsa (Konseling)
                     </span>
                     <strong className="text-emerald-950 text-sm">
                       0800-ISLAMICITY-1
                     </strong>
                     <span className="text-[10px] text-slate-500 block">
-                      Senin - Ahad (24 Jam)
+                      Senin - Ahad · 24 Jam
                     </span>
                   </div>
                   <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs">
                     <span className="text-amber-800 font-bold block">
-                      💬 WhatsApp Darurat:
+                      WhatsApp Darurat
                     </span>
                     <strong className="text-amber-950 text-sm">
                       +62 812-777-KAFFAH
@@ -427,95 +448,127 @@ function MainApp() {
                   </div>
                 </div>
 
-                <form onSubmit={handleEmergencySubmit} className="space-y-3 text-xs">
-                  <span className="font-bold text-slate-800 block text-xs uppercase tracking-wider">
-                    Atau Kirim Permintaan Hubungi Balik (Call Me Back):
-                  </span>
+                {/* Segmented Mode Switcher: FAQ Cepat vs Hubungi Tim Siaga */}
+                <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setHotlineTab("faq")}
+                    className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                      hotlineTab === "faq"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    FAQ Pesangon, Syariah & Qardh
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHotlineTab("contact")}
+                    className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                      hotlineTab === "contact"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    Form Hubungi Balik (Call Me Back)
+                  </button>
+                </div>
 
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Nama Lengkap Anda:
-                    </label>
-                    <input
-                      type="text"
-                      value={emergencyName}
-                      onChange={(e) => setEmergencyName(e.target.value)}
-                      placeholder="Nama Anda"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-emerald-500"
-                      required
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
+                {hotlineTab === "faq" ? (
+                  <HotlineFAQSection
+                    onCloseHotline={() => setIsHotlineOpen(false)}
+                    onOpenApplyModal={() => setIsApplyModalOpen(true)}
+                    onNavigateTab={(tab) => setActiveTab(tab)}
+                    onOpenAssistant={handleOpenAssistant}
+                    onSwitchToCallbackForm={() => setHotlineTab("contact")}
+                  />
+                ) : (
+                  <form onSubmit={handleEmergencySubmit} className="space-y-3 text-xs">
                     <div>
                       <label className="block font-bold text-slate-700 mb-1">
-                        Nomor HP / WhatsApp:
+                        Nama Lengkap Anda:
                       </label>
                       <input
                         type="text"
-                        value={emergencyPhone}
-                        onChange={(e) => setEmergencyPhone(e.target.value)}
-                        placeholder="0812-xxxx-xxxx"
+                        value={emergencyName}
+                        onChange={(e) => setEmergencyName(e.target.value)}
+                        placeholder="Nama Anda"
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-emerald-500"
                         required
                       />
                     </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">
+                          Nomor HP / WhatsApp:
+                        </label>
+                        <input
+                          type="text"
+                          value={emergencyPhone}
+                          onChange={(e) => setEmergencyPhone(e.target.value)}
+                          placeholder="0812-xxxx-xxxx"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-emerald-500"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">
+                          Kota Domisili:
+                        </label>
+                        <input
+                          type="text"
+                          value={emergencyCity}
+                          onChange={(e) => setEmergencyCity(e.target.value)}
+                          placeholder="Contoh: Bekasi"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-emerald-500"
+                          required
+                        />
+                      </div>
+                    </div>
+
                     <div>
                       <label className="block font-bold text-slate-700 mb-1">
-                        Kota Domisili:
+                        Bantuan Utama yang Dibutuhkan Segera:
                       </label>
-                      <input
-                        type="text"
-                        value={emergencyCity}
-                        onChange={(e) => setEmergencyCity(e.target.value)}
-                        placeholder="Contoh: Bekasi"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-emerald-500"
-                        required
-                      />
+                      <select
+                        value={emergencyIssue}
+                        onChange={(e) => setEmergencyIssue(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+                      >
+                        <option value="phk_baru">
+                          Konseling Mental & Bimbingan Awal Pasca PHK
+                        </option>
+                        <option value="dana_mendesak">
+                          Permohonan Paket Sembako / Bantuan Pangan Darurat
+                        </option>
+                        <option value="hukum_pesangon">
+                          Konsultasi Hukum Syariah Terkait Hak Pesangon yang Macet
+                        </option>
+                        <option value="bimbingan_usaha">
+                          Konsultasi Ide Usaha Hijau & Pivot Karir Cepat
+                        </option>
+                      </select>
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Bantuan Utama yang Dibutuhkan Segera:
-                    </label>
-                    <select
-                      value={emergencyIssue}
-                      onChange={(e) => setEmergencyIssue(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
-                    >
-                      <option value="phk_baru">
-                        Konseling Mental & Bimbingan Awal Pasca PHK
-                      </option>
-                      <option value="dana_mendesak">
-                        Permohonan Paket Sembako / Bantuan Pangan Darurat
-                      </option>
-                      <option value="hukum_pesangon">
-                        Konsultasi Hukum Syariah Terkait Hak Pesangon yang Macet
-                      </option>
-                      <option value="bimbingan_usaha">
-                        Konsultasi Ide Usaha Hijau & Pivot Karir Cepat
-                      </option>
-                    </select>
-                  </div>
-
-                  <div className="flex gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsHotlineOpen(false)}
-                      className="w-1/3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
-                    >
-                      Tutup
-                    </button>
-                    <button
-                      type="submit"
-                      className="w-2/3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Kirim Permintaan Bantuan</span>
-                    </button>
-                  </div>
-                </form>
+                    <div className="flex gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsHotlineOpen(false)}
+                        className="w-1/3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      >
+                        Tutup
+                      </button>
+                      <button
+                        type="submit"
+                        className="w-2/3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Kirim Permintaan Bantuan</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             )}
           </div>
@@ -707,6 +760,27 @@ function MainApp() {
 
       {/* Periodic Blessing Notifications (Notifikasi Keberkahan) */}
       <NotifikasiKeberkahan onNavigateTab={setActiveTab} />
+
+      {/* Virtual Assistant Cerdas Berdaya (Floating Bottom-Left) */}
+      <VirtualAssistantBerdaya
+        isOpen={isAssistantOpen}
+        onOpenChange={setIsAssistantOpen}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        onOpenApplyModal={() => setIsApplyModalOpen(true)}
+        onOpenHotlineModal={() => setIsHotlineOpen(true)}
+        queuedPrompt={assistantQueuedPrompt}
+        onClearQueuedPrompt={() => setAssistantQueuedPrompt(null)}
+        liveStats={{
+          qardhCount: applications.length,
+          qardhDisbursed: applications.filter((a) => a.status === "Tersalurkan")
+            .length,
+          projectsCount: crowdfundProjects.length,
+          fundedCount: crowdfundProjects.filter((p) => p.isFunded).length,
+          jobsCount: jobs.length,
+          barterCount: barterListings.length,
+        }}
+      />
     </div>
   );
 }

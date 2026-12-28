@@ -32,17 +32,22 @@ import { GerbangWakafProduktif } from "./GerbangWakafProduktif";
 import { CrowdfundProjectsSection } from "./CrowdfundProjectsSection";
 import { QRISZakatInfaqSection } from "./QRISZakatInfaqSection";
 import { GlobalImpactWall } from "./GlobalImpactWall";
-import { DashboardReportExportModal } from "./DashboardReportExportModal";
+import {
+  DashboardReportExportModal,
+  generateDashboardImpactPDF,
+} from "./DashboardReportExportModal";
 import { SDGImpactSection } from "./SDGImpactSection";
 import { PoskoRTRWMapDirectory } from "./PoskoRTRWMapDirectory";
+import { AssistantMode } from "./VirtualAssistantBerdaya";
 import { mockCrowdfundProjects } from "../data/mockData";
 import { useEmpowerment } from "../context/EmpowermentContext";
-import { Award, Star, Lock, Landmark, GraduationCap, QrCode, FileText, Download, Globe2, MapPin } from "lucide-react";
+import { Award, Star, Lock, Landmark, GraduationCap, QrCode, FileText, Download, Globe2, MapPin, MessageSquareText } from "lucide-react";
 
 interface DashboardViewProps {
   setActiveTab: (tab: ActiveTab) => void;
   onOpenApplyModal: () => void;
   onOpenHotlineModal: () => void;
+  onOpenAssistant?: (promptText?: string, mode?: AssistantMode) => void;
   qardhulHasanApplications?: QardhulHasanApplication[];
   crowdfundProjects?: CrowdfundProject[];
   onInvestProject?: (projectId: string, amount: number) => void;
@@ -53,6 +58,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   setActiveTab,
   onOpenApplyModal,
   onOpenHotlineModal,
+  onOpenAssistant,
   qardhulHasanApplications = [],
   crowdfundProjects = [],
   onInvestProject,
@@ -64,6 +70,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [severanceInput, setSeveranceInput] = useState<number>(30000000);
   const [monthlyExpense, setMonthlyExpense] = useState<number>(4500000);
   const [isReportExportOpen, setIsReportExportOpen] = useState<boolean>(false);
+  const [quickAskInput, setQuickAskInput] = useState<string>("");
+  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
+
+  const handleDirectDownloadPDF = () => {
+    try {
+      const filename = generateDashboardImpactPDF({
+        qardhulHasanApplications,
+        crowdfundProjects:
+          crowdfundProjects && crowdfundProjects.length > 0
+            ? crowdfundProjects
+            : mockCrowdfundProjects,
+        userProfile,
+        currentTier,
+        unlockedBadgesCount: unlockedBadges.length,
+        severanceSummary: {
+          severanceInput,
+          monthlyExpense,
+          emergencyFund,
+          businessFund,
+          skillFund,
+          charityFund,
+          runwayMonths,
+        },
+      });
+      setPdfNotice(`Berhasil mengunduh ${filename}`);
+      setTimeout(() => setPdfNotice(null), 4000);
+    } catch (error) {
+      console.error("Gagal mengunduh PDF langsung:", error);
+      setIsReportExportOpen(true);
+    }
+  };
 
   // 40/30/20/10 Rule calculation
   const emergencyFund = severanceInput * 0.4;
@@ -125,11 +162,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {/* Action Button Row */}
           <div className="flex flex-wrap items-center gap-3.5 pt-2">
+            {onOpenAssistant && (
+              <button
+                type="button"
+                onClick={() => onOpenAssistant()}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-emerald-950 font-bold text-sm shadow-lg hover:shadow-xl transition-all cursor-pointer transform active:scale-95"
+              >
+                <MessageSquareText className="w-4 h-4 text-emerald-950" />
+                <span>Tanya Berdaya AI (Asisten Cerdas)</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+
             <button
               onClick={() => setActiveTab("ai-pivot")}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-emerald-950 font-bold text-sm shadow-lg hover:shadow-xl transition-all cursor-pointer transform active:scale-95"
+              className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm shadow-lg hover:shadow-xl transition-all cursor-pointer transform active:scale-95 ${
+                onOpenAssistant
+                  ? "bg-emerald-800/90 hover:bg-emerald-700 text-white border border-emerald-400/50"
+                  : "bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-emerald-950"
+              }`}
             >
-              <Sparkles className="w-4 h-4 text-emerald-950" />
+              <Sparkles className={`w-4 h-4 ${onOpenAssistant ? "text-amber-300" : "text-emerald-950"}`} />
               <span>AI Konsultan: Panduan 30 Hari Bangkit</span>
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -262,11 +315,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
 
             <button
-              onClick={() => setIsReportExportOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-emerald-400/50 shadow-md transition-all cursor-pointer"
+              type="button"
+              onClick={handleDirectDownloadPDF}
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm border border-amber-300/60 shadow-md transition-all cursor-pointer"
             >
-              <FileText className="w-4 h-4 text-amber-300" />
-              <span>Ekspor Laporan PDF</span>
+              <Download className="w-4 h-4 text-amber-300" />
+              <span>Unduh Laporan Dampak (PDF)</span>
             </button>
 
             <button
@@ -277,6 +331,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <span>Hotline Krisis PHK</span>
             </button>
           </div>
+
+          {pdfNotice && (
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-800/85 border border-amber-300/40 text-amber-100 text-xs font-semibold">
+              <CheckCircle2 className="w-4 h-4 text-amber-300 shrink-0" />
+              <span>{pdfNotice}</span>
+            </div>
+          )}
 
           {/* Compact SDGs Alignment Strip in Hero */}
           <div className="pt-3 border-t border-emerald-800/60 flex flex-wrap items-center justify-between gap-3">
@@ -324,6 +385,94 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Quick Launch Strip: Virtual Assistant Cerdas Berdaya */}
+      {onOpenAssistant && (
+        <section className="bg-white rounded-3xl border border-emerald-200/90 shadow-sm p-5 sm:p-6">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-5">
+            <div className="flex items-start gap-3.5 lg:w-5/12">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-950 text-amber-300 flex items-center justify-center shrink-0">
+                <MessageSquareText className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 font-serif">
+                  Virtual Assistant Cerdas Berdaya AI
+                </h2>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Konsultasi langsung seputar pemulihan PHK, pembagian pesangon 40/30/20/10,
+                  Qardhul Hasan 0%, usaha hijau sirkular, hingga Posko RT/RW Berdaya.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-2.5">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = quickAskInput.trim();
+                  if (!trimmed) {
+                    onOpenAssistant();
+                    return;
+                  }
+                  onOpenAssistant(trimmed, "semua");
+                  setQuickAskInput("");
+                }}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={quickAskInput}
+                  onChange={(e) => setQuickAskInput(e.target.value)}
+                  placeholder="Tulis pertanyaan Anda, misal: cara membagi pesangon Rp 30 juta..."
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                >
+                  <span>Tanya Sekarang</span>
+                  <ArrowRight className="w-4 h-4 text-amber-300" />
+                </button>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="text-slate-500 font-medium">Topik cepat:</span>
+                {[
+                  {
+                    label: "Kelola Pesangon PHK",
+                    mode: "phk" as AssistantMode,
+                    prompt: "Bantu saya menghitung pembagian pesangon Rp 30 juta dengan rumus syariah 40/30/20/10.",
+                  },
+                  {
+                    label: "Qardhul Hasan & Pinjol",
+                    mode: "fiqih" as AssistantMode,
+                    prompt: "Bagaimana solusi syariah dan Qardhul Hasan 0% bunga untuk bebas dari jeratan pinjol pasca-PHK?",
+                  },
+                  {
+                    label: "Ide Usaha Hijau <10 Juta",
+                    mode: "hijau" as AssistantMode,
+                    prompt: "Berikan 3 ide usaha ekonomi syariah hijau modal di bawah Rp 10 juta yang cepat balik modal.",
+                  },
+                  {
+                    label: "Dirikan Posko RT/RW",
+                    mode: "rtrw" as AssistantMode,
+                    prompt: "Langkah praktis mendirikan Posko RT/RW Berdaya di masjid lingkungan saya dalam 30 hari.",
+                  },
+                ].map((topic) => (
+                  <button
+                    key={topic.label}
+                    type="button"
+                    onClick={() => onOpenAssistant(topic.prompt, topic.mode)}
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 border border-slate-200 hover:border-emerald-300 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {topic.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Component: Global Impact Wall - Live Scrolling Ticker of Community Berdaya Milestones */}
       <section id="global-impact-wall-section">
@@ -600,13 +749,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => setIsReportExportOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold transition-colors cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Atur & Pratinjau PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDirectDownloadPDF}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-600 hover:to-teal-600 text-white text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer"
             >
               <Download className="w-4 h-4 text-amber-300" />
-              <span>Ekspor Ringkasan ke PDF</span>
+              <span>Unduh Laporan PDF</span>
             </button>
           </div>
         </div>
+
+        {pdfNotice && (
+          <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{pdfNotice}</span>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm hover:border-emerald-500/50 transition-colors">
