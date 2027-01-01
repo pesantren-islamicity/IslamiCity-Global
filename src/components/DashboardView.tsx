@@ -38,6 +38,7 @@ import {
 } from "./DashboardReportExportModal";
 import { SDGImpactSection } from "./SDGImpactSection";
 import { PoskoRTRWMapDirectory } from "./PoskoRTRWMapDirectory";
+import { HaditsSanadSection } from "./HaditsSanadSection";
 import { AssistantMode } from "./VirtualAssistantBerdaya";
 import { mockCrowdfundProjects } from "../data/mockData";
 import { useEmpowerment } from "../context/EmpowermentContext";
@@ -1247,6 +1248,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </button>
         </div>
       </section>
+
+      {/* Kajian Hadits Shahih & Amanah Penyampaian Ilmu (Shahih Al-Bukhari no. 3461) */}
+      <HaditsSanadSection onOpenAssistant={onOpenAssistant} />
 
       {/* Daily Spiritual Recharge */}
       <section className="bg-emerald-50/90 rounded-2xl p-6 border border-emerald-200/80 text-emerald-950 flex flex-col md:flex-row items-center gap-5">

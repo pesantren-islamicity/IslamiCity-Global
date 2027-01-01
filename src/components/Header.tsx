@@ -15,6 +15,10 @@ import {
   GraduationCap,
   MoonStar,
   Sun,
+  Globe2,
+  ChevronDown,
+  ChevronUp,
+  ArrowRight,
 } from "lucide-react";
 import { ActiveTab } from "../types";
 import { useEmpowerment } from "../context/EmpowermentContext";
@@ -38,7 +42,69 @@ export const Header: React.FC<HeaderProps> = ({
   const { userProfile, currentTier, setIsProfileModalOpen } = useEmpowerment();
   const { isHaramNight, toggleHaramNight } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoError, setLogoError] = useState(false);
+  const [showSdgDetail, setShowSdgDetail] = useState(false);
   const [currentTime, setCurrentTime] = useState("");
+
+  const greenEconomyTargets = [
+    {
+      sdg: "SDG 01",
+      label: "Tanpa Kemiskinan",
+      value: "Rp 2,85 M+ Qardh 0%",
+      pct: 88,
+      widthClass: "w-[88%]",
+      barClass: "bg-[#E5243B]",
+    },
+    {
+      sdg: "SDG 08",
+      label: "Pekerjaan Layak",
+      value: "1.942 Jiwa Terbina",
+      pct: 84,
+      widthClass: "w-[84%]",
+      barClass: "bg-[#A21942]",
+    },
+    {
+      sdg: "SDG 07",
+      label: "Energi Bersih",
+      value: "42% Hemat PLTS/EV",
+      pct: 76,
+      widthClass: "w-[76%]",
+      barClass: "bg-[#FCC30B]",
+    },
+    {
+      sdg: "SDG 12",
+      label: "Ekonomi Sirkular",
+      value: "620 kg/hari Diolah",
+      pct: 91,
+      widthClass: "w-[91%]",
+      barClass: "bg-[#BF8B2E]",
+    },
+    {
+      sdg: "SDG 13",
+      label: "Aksi Iklim (CO₂)",
+      value: "182,4 Ton Dicegah",
+      pct: 86,
+      widthClass: "w-[86%]",
+      barClass: "bg-emerald-400",
+    },
+  ];
+
+  const handleJumpToSdgs = () => {
+    setShowSdgDetail(false);
+    setMobileMenuOpen(false);
+    if (activeTab !== "dashboard") {
+      setActiveTab("dashboard");
+      setTimeout(() => {
+        document
+          .getElementById("sdgs-alignment-section")
+          ?.scrollIntoView({ behavior: "smooth" });
+      }, 150);
+    } else {
+      document
+        .getElementById("sdgs-alignment-section")
+        ?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   const handleOpenHotline = () => {
     if (onOpenHotlineModal) {
@@ -222,20 +288,34 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex items-center gap-3 cursor-pointer group"
           >
             <div
-              className={`w-11 h-11 rounded-xl p-0.5 shadow-md flex items-center justify-center border group-hover:scale-105 transition-transform ${
+              className={`w-11 h-11 rounded-xl p-0.5 shadow-md flex items-center justify-center border group-hover:scale-105 transition-transform shrink-0 ${
                 isHaramNight
-                  ? "bg-gradient-to-br from-amber-400 via-amber-600 to-emerald-700 border-amber-400/60 shadow-[0_0_16px_rgba(251,191,36,0.22)]"
-                  : "bg-gradient-to-br from-emerald-500 to-teal-700 border-emerald-400/40"
+                  ? "bg-gradient-to-br from-amber-400 via-amber-500 to-emerald-600 border-amber-300/70 shadow-[0_0_16px_rgba(251,191,36,0.28)]"
+                  : "bg-gradient-to-br from-emerald-400 to-teal-600 border-emerald-300/60"
               }`}
             >
               <div
-                className={`w-full h-full rounded-[10px] flex items-center justify-center ${
-                  isHaramNight ? "bg-[#060912]" : "bg-emerald-950"
+                className={`w-full h-full rounded-[10px] overflow-hidden flex items-center justify-center p-0.5 ${
+                  logoError
+                    ? isHaramNight
+                      ? "bg-[#060912]"
+                      : "bg-emerald-950"
+                    : "bg-[#fffdf8]"
                 }`}
               >
-                <ShieldCheck
-                  className={`w-6 h-6 ${isHaramNight ? "text-amber-300" : "text-emerald-400"}`}
-                />
+                {logoError ? (
+                  <ShieldCheck
+                    className={`w-6 h-6 ${isHaramNight ? "text-amber-300" : "text-emerald-400"}`}
+                  />
+                ) : (
+                  <img
+                    src="/assets/aistudio/image_101157db.png"
+                    alt="Logo IslamiCity Global"
+                    referrerPolicy="no-referrer"
+                    onError={() => setLogoError(true)}
+                    className="w-full h-full object-contain"
+                  />
+                )}
               </div>
             </div>
             <div>
@@ -416,6 +496,231 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* SDGs & Green Economy Target Summary Strip */}
+      <div
+        className={`border-t text-xs transition-colors duration-300 ${
+          isHaramNight
+            ? "bg-[#050811]/95 border-amber-500/20 text-slate-200"
+            : "bg-emerald-950/95 border-emerald-800/70 text-emerald-100"
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-x-4 gap-y-1 overflow-x-auto min-w-0">
+            <button
+              type="button"
+              onClick={handleJumpToSdgs}
+              className={`inline-flex items-center gap-1.5 font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                isHaramNight
+                  ? "text-amber-300 hover:text-amber-200"
+                  : "text-emerald-300 hover:text-white"
+              }`}
+              title="Buka detail indikator SDGs & Maqashid Syariah"
+            >
+              <Globe2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Komitmen SDGs</span>
+              <span className="font-mono tabular-nums text-white">85%</span>
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline-block w-12 h-1.5 rounded-full bg-white/15 overflow-hidden ml-0.5"
+              >
+                <span className="block h-full w-[85%] rounded-full bg-emerald-400" />
+              </span>
+            </button>
+
+            <span
+              aria-hidden="true"
+              className={isHaramNight ? "text-slate-700" : "text-emerald-800"}
+            >
+              |
+            </span>
+
+            <div className="flex items-center gap-x-4 whitespace-nowrap shrink-0 tabular-nums">
+              <span className="inline-flex items-center gap-1.5">
+                <span className={isHaramNight ? "text-slate-400" : "text-emerald-300/80"}>
+                  SDGs Aktif:
+                </span>
+                <span className="font-semibold text-white">8 Tujuan</span>
+              </span>
+              <span aria-hidden="true" className={isHaramNight ? "text-slate-600" : "text-emerald-700"}>
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className={isHaramNight ? "text-slate-400" : "text-emerald-300/80"}>
+                  CO₂ Dicegah:
+                </span>
+                <span className="font-semibold text-white">182,4 Ton</span>
+                <span className={isHaramNight ? "text-amber-300 text-[11px]" : "text-emerald-300 text-[11px]"}>
+                  (86%)
+                </span>
+              </span>
+              <span
+                aria-hidden="true"
+                className={`hidden md:inline ${isHaramNight ? "text-slate-600" : "text-emerald-700"}`}
+              >
+                ·
+              </span>
+              <span className="hidden md:inline-flex items-center gap-1.5">
+                <span className={isHaramNight ? "text-slate-400" : "text-emerald-300/80"}>
+                  Sirkular:
+                </span>
+                <span className="font-semibold text-white">620 kg/hari</span>
+                <span className={isHaramNight ? "text-amber-300 text-[11px]" : "text-emerald-300 text-[11px]"}>
+                  (91%)
+                </span>
+              </span>
+              <span
+                aria-hidden="true"
+                className={`hidden xl:inline ${isHaramNight ? "text-slate-600" : "text-emerald-700"}`}
+              >
+                ·
+              </span>
+              <span className="hidden xl:inline-flex items-center gap-1.5">
+                <span className={isHaramNight ? "text-slate-400" : "text-emerald-300/80"}>
+                  Energi Bersih:
+                </span>
+                <span className="font-semibold text-white">42% Hemat</span>
+                <span className={isHaramNight ? "text-amber-300 text-[11px]" : "text-emerald-300 text-[11px]"}>
+                  (76%)
+                </span>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowSdgDetail((prev) => !prev)}
+              aria-expanded={showSdgDetail}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                showSdgDetail
+                  ? isHaramNight
+                    ? "bg-amber-400/20 border-amber-400/60 text-amber-200"
+                    : "bg-emerald-800 border-emerald-500 text-white"
+                  : isHaramNight
+                  ? "bg-slate-900/70 border-slate-700 text-slate-200 hover:border-amber-400/50 hover:text-amber-200"
+                  : "bg-emerald-900/80 border-emerald-700/70 text-emerald-100 hover:bg-emerald-800"
+              }`}
+            >
+              <span>Target Hijau</span>
+              {showSdgDetail ? (
+                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleJumpToSdgs}
+              className={`hidden sm:inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                isHaramNight
+                  ? "text-amber-300 hover:text-amber-200"
+                  : "text-emerald-300 hover:text-white"
+              }`}
+            >
+              <span>Detail SDGs</span>
+              <ArrowRight className="w-3 h-3" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Expandable Green Economy & SDGs Target Breakdown */}
+        {showSdgDetail && (
+          <div
+            className={`border-t ${
+              isHaramNight
+                ? "bg-[#070b15] border-amber-500/20"
+                : "bg-[#042b21] border-emerald-800/80"
+            }`}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="text-xs">
+                  <span className="font-semibold text-white">
+                    Ringkasan Target Green Economy & SDGs PBB
+                  </span>
+                  <span
+                    className={`ml-2 ${
+                      isHaramNight ? "text-slate-400" : "text-emerald-300/80"
+                    }`}
+                  >
+                    8 tujuan selaras Maqashid Syariah · Skor rata-rata 85%
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSdgDetail(false);
+                      setActiveTab("green-coop");
+                    }}
+                    className={`text-[11px] font-medium underline underline-offset-2 whitespace-nowrap cursor-pointer ${
+                      isHaramNight
+                        ? "text-amber-300 hover:text-amber-200"
+                        : "text-emerald-300 hover:text-white"
+                    }`}
+                  >
+                    Buka Koperasi Hijau
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleJumpToSdgs}
+                    className={`text-[11px] font-medium underline underline-offset-2 whitespace-nowrap cursor-pointer ${
+                      isHaramNight
+                        ? "text-emerald-300 hover:text-emerald-200"
+                        : "text-amber-300 hover:text-amber-200"
+                    }`}
+                  >
+                    Lihat 8 Indikator Lengkap
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {greenEconomyTargets.map((item) => (
+                  <div
+                    key={item.sdg}
+                    className={`rounded-lg p-2.5 border space-y-1.5 ${
+                      isHaramNight
+                        ? "bg-slate-900/70 border-slate-800"
+                        : "bg-emerald-950/70 border-emerald-800/70"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span
+                        className={`font-semibold ${
+                          isHaramNight ? "text-amber-300" : "text-emerald-300"
+                        }`}
+                      >
+                        {item.sdg}
+                      </span>
+                      <span className="font-mono tabular-nums font-semibold text-white">
+                        {item.pct}%
+                      </span>
+                    </div>
+                    <div className="text-xs font-medium text-white truncate">
+                      {item.label}
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${item.widthClass} ${item.barClass}`}
+                      />
+                    </div>
+                    <div
+                      className={`text-[11px] tabular-nums truncate ${
+                        isHaramNight ? "text-slate-400" : "text-emerald-200/75"
+                      }`}
+                    >
+                      {item.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Mobile dropdown menu */}

@@ -64,6 +64,7 @@ function MainApp() {
   const [hotlineTab, setHotlineTab] = useState<"contact" | "faq">("faq");
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  const [footerLogoError, setFooterLogoError] = useState(false);
   const [assistantQueuedPrompt, setAssistantQueuedPrompt] = useState<{
     text: string;
     mode?: AssistantMode;
@@ -278,9 +279,27 @@ function MainApp() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="space-y-3 md:col-span-2">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-amber-400 flex items-center justify-center text-slate-950 font-black text-base shadow-sm">
-                  ☪
+              <div className="flex items-center gap-3">
+                <div
+                  className={`w-11 h-11 rounded-xl p-0.5 border shadow-sm flex items-center justify-center shrink-0 ${
+                    isHaramNight
+                      ? "bg-[#fffdf8] border-amber-400/50"
+                      : "bg-[#fffdf8] border-emerald-400/40"
+                  }`}
+                >
+                  {footerLogoError ? (
+                    <span className="text-emerald-900 font-black text-base">
+                      ☪
+                    </span>
+                  ) : (
+                    <img
+                      src="/assets/aistudio/image_101157db.png"
+                      alt="Logo IslamiCity Global"
+                      referrerPolicy="no-referrer"
+                      onError={() => setFooterLogoError(true)}
+                      className="w-full h-full object-contain"
+                    />
+                  )}
                 </div>
                 <span className="text-xl font-bold font-serif tracking-tight">
                   ISLAMICITY GLOBAL
